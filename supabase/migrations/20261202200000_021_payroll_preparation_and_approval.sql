@@ -21,12 +21,28 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  v_actor uuid := (select auth.uid());
 begin
   if tg_op = 'INSERT' then
+    if v_actor is not null then
+      new.created_by := v_actor;
+      new.updated_by := v_actor;
+    end if;
     if new.status <> 'draft' or new.approved_by is not null or new.approved_at is not null then
       raise exception 'Payroll periods must be created as unapproved drafts' using errcode = '42501';
     end if;
     return new;
+  end if;
+
+  if new.id is distinct from old.id
+    or new.client_id is distinct from old.client_id
+    or new.created_by is distinct from old.created_by then
+    raise exception 'Payroll period identity and creator are immutable' using errcode = '42501';
+  end if;
+
+  if v_actor is not null then
+    new.updated_by := v_actor;
   end if;
 
   if (
@@ -65,7 +81,24 @@ set search_path = ''
 as $function$
 declare
   v_period_status text;
+  v_actor uuid := (select auth.uid());
 begin
+  if tg_op = 'INSERT' then
+    if v_actor is not null then
+      new.created_by := v_actor;
+      new.updated_by := v_actor;
+    end if;
+  else
+    if new.id is distinct from old.id
+      or new.client_id is distinct from old.client_id
+      or new.created_by is distinct from old.created_by then
+      raise exception 'Payroll item identity and creator are immutable' using errcode = '42501';
+    end if;
+    if v_actor is not null then
+      new.updated_by := v_actor;
+    end if;
+  end if;
+
   if tg_op = 'UPDATE' and new.status is distinct from old.status then
     raise exception 'Payroll item status is controlled by the payroll workflow'
       using errcode = '42501';
