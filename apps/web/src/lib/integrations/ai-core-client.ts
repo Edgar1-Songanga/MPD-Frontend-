@@ -43,6 +43,7 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
   } catch {
     throw new Error('AI_CORE_INVALID_BASE_URL')
   }
+  if (endpoint.username || endpoint.password) throw new Error('AI_CORE_INVALID_BASE_URL')
   if (process.env.NODE_ENV === 'production' && endpoint.protocol !== 'https:') {
     throw new Error('AI_CORE_HTTPS_REQUIRED')
   }
@@ -66,6 +67,7 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
+      cache: 'no-store',
       signal: controller.signal,
       headers: {
         'content-type': 'application/json',
@@ -85,6 +87,8 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
       }),
     })
 
+    const contentLength = Number(response.headers.get('content-length') ?? '0')
+    if (Number.isFinite(contentLength) && contentLength > 500000) throw new Error('AI_CORE_RESPONSE_TOO_LARGE')
     const raw = await response.text()
     if (Buffer.byteLength(raw, 'utf8') > 500000) throw new Error('AI_CORE_RESPONSE_TOO_LARGE')
     if (!response.ok) throw new Error('AI_CORE_UPSTREAM_REJECTED')
