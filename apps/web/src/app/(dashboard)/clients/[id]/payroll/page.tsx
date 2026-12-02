@@ -40,7 +40,7 @@ export default async function ClientPayrollPage({ params }: Props) {
   const supabase = await createClient() as any
   const [{ data: organization }, { data: periods, error: periodError }, { data: employees, error: employeeError }, { data: items, error: itemError }] =
     await Promise.all([
-      supabase.from('client_organizations').select('display_name').eq('id', clientId).maybeSingle(),
+      supabase.from('client_organizations').select('display_name, timezone').eq('id', clientId).maybeSingle(),
       supabase.from('client_payroll_periods')
         .select('id, period_code, starts_on, ends_on, currency_code, status, created_by, approved_by, approved_at, created_at')
         .eq('client_id', clientId)
@@ -62,6 +62,8 @@ export default async function ClientPayrollPage({ params }: Props) {
   if (!organization || periodError || employeeError || itemError) {
     return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar os registos de Payroll.</p>
   }
+
+  const clientTimeZone = organization.timezone || 'UTC'
 
   const periodRows = (periods ?? []) as Array<{
     id: string
@@ -163,7 +165,7 @@ export default async function ClientPayrollPage({ params }: Props) {
                     canApprove={canApprove}
                   />
                   {period.approved_at && (
-                    <p className="mt-3 text-xs text-slate-500">Aprovado em {new Date(period.approved_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Luanda' })}</p>
+                    <p className="mt-3 text-xs text-slate-500">Aprovado em {new Date(period.approved_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeStyle: 'short', timeZone: clientTimeZone })}</p>
                   )}
                 </article>
               )
