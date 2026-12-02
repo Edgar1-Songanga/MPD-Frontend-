@@ -17,11 +17,12 @@ export function AttendanceCreateForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const formElement = event.currentTarget
     setSaving(true)
     setMessage('')
     setError(false)
 
-    const form = new FormData(event.currentTarget)
+    const form = new FormData(formElement)
     const clockInValue = String(form.get('clockIn') ?? '')
     const clockOutValue = String(form.get('clockOut') ?? '')
     const payload = {
@@ -44,7 +45,7 @@ export function AttendanceCreateForm({
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Não foi possível guardar a assiduidade.')
       setMessage('Registo de assiduidade guardado.')
-      event.currentTarget.reset()
+      formElement.reset()
     } catch (cause) {
       setError(true)
       setMessage(cause instanceof Error ? cause.message : 'Não foi possível guardar a assiduidade.')
