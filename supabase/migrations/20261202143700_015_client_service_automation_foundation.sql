@@ -445,12 +445,10 @@ grant all on public.automation_definitions, public.automation_executions,
   public.automation_execution_attempts, public.automation_approvals,
   public.automation_outbox to service_role;
 
-grant usage on schema private to service_role;
-
-create or replace function private.claim_automation_outbox(p_limit integer default 25)
+create or replace function public.claim_automation_outbox(p_limit integer default 25)
 returns setof public.automation_outbox
 language sql
-security definer
+security invoker
 set search_path = ''
 as $function$
   with candidates as (
@@ -468,13 +466,13 @@ as $function$
   where o.id = c.id
   returning o.*;
 $function$;
-revoke all on function private.claim_automation_outbox(integer) from public, anon, authenticated;
-grant execute on function private.claim_automation_outbox(integer) to service_role;
+revoke all on function public.claim_automation_outbox(integer) from public, anon, authenticated;
+grant execute on function public.claim_automation_outbox(integer) to service_role;
 
-create or replace function private.claim_automation_executions(p_limit integer default 25)
+create or replace function public.claim_automation_executions(p_limit integer default 25)
 returns setof public.automation_executions
 language sql
-security definer
+security invoker
 set search_path = ''
 as $function$
   with candidates as (
@@ -498,8 +496,8 @@ as $function$
   where e.id = c.id
   returning e.*;
 $function$;
-revoke all on function private.claim_automation_executions(integer) from public, anon, authenticated;
-grant execute on function private.claim_automation_executions(integer) to service_role;
+revoke all on function public.claim_automation_executions(integer) from public, anon, authenticated;
+grant execute on function public.claim_automation_executions(integer) to service_role;
 
 -- Service catalogue entries are deliberately planned, never enabled by this migration.
 insert into public.service_catalog(service_key, display_name, description, availability, requires_approval)
