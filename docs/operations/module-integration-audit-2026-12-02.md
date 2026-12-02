@@ -109,3 +109,45 @@ Esta configuração está alinhada com a evidência de código: os domínios ope
 - O Supabase Security Advisor reporta a protecção contra palavras-passe comprometidas como desactivada. Deve ser activada nas definições de Auth antes de produção e depois verificada.
 - O linter reporta dez índices ainda não utilizados. Não os remover automaticamente: a base de dados tem volume muito baixo e a utilização dos índices ainda não é representativa.
 - A existência de RLS nas sete tabelas institucionais não prova isolamento dos futuros dados operacionais; cada novo domínio precisará das suas próprias políticas e testes negativos de acesso entre organizações.
+
+
+## Actualizações posteriores — fundação multiempresa, automação e SEO
+
+A auditoria acima continua a descrever o estado da base de dados activa e dos módulos de domínio no momento da verificação. Entretanto, foram preparadas alterações adicionais na branch de trabalho:
+
+- Foi criado um schema versionado, ainda não aplicado, para organizações cliente, membros do cliente, operadores internos atribuídos por cliente, catálogo de serviços, contratos, serviços contratados, pedidos, auditoria do cliente e entregáveis.
+- Foram definidos estados iniciais conservadores: Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações permanecem como serviços planeados; os controlos de Payroll, CV Builder, integrações externas, portal do cliente e motor de automação ficam desactivados/em desenvolvimento.
+- A camada de automação passou a incluir contratos versionados, idempotência por cliente, orquestração de handlers, tentativas, retries limitados e gates de aprovação. A criação da execução e do gate de aprovação foi definida como uma operação atómica no contrato do repositório.
+- Os workers têm funções SQL de claim com SKIP LOCKED, acessíveis apenas a service_role. O claim de execuções recupera leases expiradas.
+- As páginas de autenticação e o dashboard passam a emitir noindex; robots.ts exclui API, autenticação, administração e workspaces privados. O sitemap e o SEO de conteúdo público ficam para quando existir landing page e domínio canónico confirmado.
+
+### Validação transaccional e isolamento
+
+A migração foi executada apenas dentro de uma transacção de teste e revertida com ROLLBACK. Não foi aplicada à base de dados activa. Os testes simulados produziram:
+
+| Verificação | Resultado |
+|---|---:|
+| Utilizador do Cliente A vê organizações | 1 |
+| Utilizador do Cliente A vê o Cliente B | 0 |
+| Pedido criado por utilizador autorizado | submitted |
+| Operador atribuído ao Cliente A vê organizações | 1 |
+| Operador atribuído ao Cliente A vê o Cliente B | 0 |
+| Utilizador autenticado pode definir directamente o estado do pedido | false |
+| Utilizador autenticado pode ler payloads de automação | false |
+| Utilizador autenticado pode executar RPC de claim | false |
+| service_role pode executar RPC de claim | true |
+| Todas as 14 tabelas propostas têm RLS activo | true |
+
+A validação de segurança foi feita com identidades de teste dentro da transacção e todos os dados foram revertidos. A base de dados activa continua com as 7 tabelas institucionais e 15 migrações aplicadas, conforme a secção anterior.
+
+### Limites que permanecem
+
+Esta fundação não significa que os módulos de negócio estejam concluídos. Continuam por implementar e testar:
+- Adaptador Supabase concreto para o repositório de automação.
+- Endpoint autenticado de worker e agendamento.
+- API de decisão de aprovações e API de pedidos do cliente.
+- Portal do cliente e gestão de membros.
+- Persistência real e fluxos verticais de Workforce, Payroll, Academy, Compliance, Offshore, CV Builder e integrações externas.
+- Testes ponta a ponta em ambiente de desenvolvimento após aplicação controlada da migração.
+
+Nenhum destes serviços foi activado nem apresentado como operacional.
