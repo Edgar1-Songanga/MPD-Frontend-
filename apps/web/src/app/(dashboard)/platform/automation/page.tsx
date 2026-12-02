@@ -31,9 +31,15 @@ export default async function PlatformAutomationPage() {
     if (assignmentError) {
       return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar as atribuições operacionais.</p>
     }
-    scopedClientIds = [...new Set((assignments ?? []).map((item: any) => item.client_id))]
-    for (const assignment of assignments ?? []) approvalLevels.set(assignment.client_id, assignment.access_level)
-    if (scopedClientIds.length === 0) {
+    const assignmentRows = (assignments ?? []) as Array<{
+      client_id: string
+      access_level: string
+    }>
+    scopedClientIds = Array.from(new Set<string>(assignmentRows.map((item) => item.client_id)))
+    for (const assignment of assignmentRows) {
+      approvalLevels.set(assignment.client_id, assignment.access_level)
+    }
+    if (scopedClientIds?.length === 0) {
       return (
         <section className="mx-auto max-w-6xl space-y-4">
           <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Automação</h1>
