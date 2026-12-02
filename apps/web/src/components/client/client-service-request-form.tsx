@@ -27,6 +27,8 @@ export function ClientServiceRequestForm({ services }: { services: RequestableSe
 
     setSubmitting(true)
     setFeedback(null)
+    const requestKey = idempotencyKey || crypto.randomUUID()
+    setIdempotencyKey(requestKey)
     try {
       const response = await fetch('/api/client/requests', {
         method: 'POST',
@@ -35,7 +37,7 @@ export function ClientServiceRequestForm({ services }: { services: RequestableSe
           clientId: selected.clientId,
           contractServiceId: selected.id,
           requestType: `${selected.serviceKey}.request`,
-          idempotencyKey: idempotencyKey || crypto.randomUUID(),
+          idempotencyKey: requestKey,
           title: title.trim(),
           description: description.trim(),
         }),
