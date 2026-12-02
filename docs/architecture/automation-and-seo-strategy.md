@@ -21,7 +21,7 @@ Required capabilities:
 - Operational visibility for queue depth, execution latency, failure rates, retries and stuck workflows.
 - Data minimisation, retention policies and auditable access to client information.
 
-The core package currently provides automation contracts, validation and retry-delay calculation only. It does not yet provide durable storage, a scheduler, queue workers, an outbox or a production execution runtime. Those capabilities must not be represented as active until implemented and tested.
+The core package now provides versioned automation contracts, validation, idempotency scoping, approval-aware submission, handler orchestration, attempt recording contracts and bounded retry decisions. A database migration has been staged for client tenancy, contracts, client requests, workflow definitions, executions, approvals, attempts, an outbox and leased worker claims. The migration is not applied to the live database. A concrete Supabase repository adapter, authenticated worker endpoint, scheduler/trigger, approval decision API, client request API and tenant-isolation database tests remain required before this can be called a durable production runtime.
 
 ## Implementation sequence
 
@@ -42,11 +42,11 @@ SEO applies to public, indexable pages, not authenticated client or operator wor
 - Keep private routes, APIs, authentication pages and client workspaces out of search indexes.
 - Establish metadata conventions, canonical URL rules and social sharing metadata.
 - Ensure public pages are server-rendered or statically rendered where appropriate.
-- Maintain accessible semantic HTML, descriptive headings, image alternative text and fast page delivery.
+- Maintain accessible semantic HTML, descriptive headings, image alternative text and fast page delivery.\n- Authentication and authenticated dashboard route groups now emit noindex metadata; robots.txt disallows crawling private API, authentication, platform and workspace paths.
 - Avoid exposing client names, documents, identifiers or private operational data in metadata, URLs, structured data or sitemaps.
 
 ### When public pages are created
-- Implement robots.txt and an XML sitemap containing only canonical public URLs.
+- Add an XML sitemap containing only canonical public URLs once the public landing page and canonical production domain exist. robots.txt is already present for private-route crawl restrictions.
 - Add page-specific title and description metadata, canonical links and Open Graph metadata.
 - Add validated structured data only where the page content genuinely supports it.
 - Connect Search Console and analytics after domain ownership is verified.
