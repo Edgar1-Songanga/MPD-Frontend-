@@ -458,7 +458,7 @@ create or replace function public.create_automation_execution(
   p_requested_approver uuid default null,
   p_approval_reason text default null
 )
-returns setof public.automation_executions
+returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
@@ -509,8 +509,7 @@ begin
     where client_id = p_client_id
       and automation_id = p_automation_id
       and idempotency_key = p_idempotency_key;
-    return next v_execution;
-    return;
+    return jsonb_build_object('record', to_jsonb(v_execution), 'created', false);
   end if;
 
   if v_requires_approval then
@@ -525,7 +524,7 @@ begin
     );
   end if;
 
-  return next v_execution;
+  return jsonb_build_object('record', to_jsonb(v_execution), 'created', true);
 end;
 $function$;
 revoke all on function public.create_automation_execution(
