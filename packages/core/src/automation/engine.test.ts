@@ -74,7 +74,7 @@ describe('AutomationEngine', () => {
   it('does not recreate an existing idempotent execution', async () => {
     const repo = repository({
       createIfAbsent: vi.fn(async () => ({
-        record: { ...record, status: 'SUCCEEDED' },
+        record: { ...record, status: 'SUCCEEDED' as const },
         created: false,
       })),
     })
