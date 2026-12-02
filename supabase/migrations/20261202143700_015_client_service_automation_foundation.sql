@@ -445,6 +445,96 @@ grant all on public.automation_definitions, public.automation_executions,
   public.automation_execution_attempts, public.automation_approvals,
   public.automation_outbox to service_role;
 
+create or replace function public.create_automation_execution(
+  p_client_id uuid,
+  p_automation_id text,
+  p_automation_version integer,
+  p_idempotency_key text,
+  p_correlation_id uuid,
+  p_trigger_type text,
+  p_requested_by uuid,
+  p_input jsonb,
+  p_approval_required boolean default false,
+  p_requested_approver uuid default null,
+  p_approval_reason text default null
+)
+returns setof public.automation_executions
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_definition public.automation_definitions%rowtype;
+  v_execution public.automation_executions%rowtype;
+  v_requires_approval boolean;
+begin
+  select * into v_definition
+  from public.automation_definitions
+  where automation_id = p_automation_id
+    and version = p_automation_version;
+
+  if not found or v_definition.is_enabled is not true then
+    raise exception 'Automation definition is not enabled' using errcode = '55000';
+  end if;
+
+  if v_definition.trigger_type <> p_trigger_type then
+    raise exception 'Automation trigger does not match its definition' using errcode = '22023';
+  end if;
+
+  v_requires_approval :=
+    v_definition.approval_policy = 'REQUIRED'
+    or coalesce(p_approval_required, false);
+
+  insert into public.automation_executions (
+    client_id, automation_id, automation_version, idempotency_key,
+    correlation_id, trigger_type, requested_by, status, approval_required,
+    attempt, max_attempts, retry_policy, input
+  )
+  values (
+    p_client_id, p_automation_id, p_automation_version, p_idempotency_key,
+    p_correlation_id, p_trigger_type, p_requested_by,
+    case when v_requires_approval then 'waiting_approval' else 'queued' end,
+    v_requires_approval,
+    0,
+    (v_definition.retry_policy ->> 'maxAttempts')::integer,
+    v_definition.retry_policy,
+    coalesce(p_input, '{}'::jsonb)
+  )
+  on conflict (client_id, automation_id, idempotency_key) do nothing
+  returning * into v_execution;
+
+  if not found then
+    select * into v_execution
+    from public.automation_executions
+    where client_id = p_client_id
+      and automation_id = p_automation_id
+      and idempotency_key = p_idempotency_key;
+    return next v_execution;
+    return;
+  end if;
+
+  if v_requires_approval then
+    insert into public.automation_approvals (
+      execution_id, client_id, requested_approver, reason
+    )
+    values (
+      v_execution.id,
+      p_client_id,
+      p_requested_approver,
+      coalesce(nullif(btrim(p_approval_reason), ''), 'Approval required before execution')
+    );
+  end if;
+
+  return next v_execution;
+end;
+$function$;
+revoke all on function public.create_automation_execution(
+  uuid, text, integer, text, uuid, text, uuid, jsonb, boolean, uuid, text
+) from public, anon, authenticated;
+grant execute on function public.create_automation_execution(
+  uuid, text, integer, text, uuid, text, uuid, jsonb, boolean, uuid, text
+) to service_role;
+
 create or replace function public.claim_automation_outbox(p_limit integer default 25)
 returns setof public.automation_outbox
 language sql
