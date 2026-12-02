@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     const service = createServiceClient()
+    const correlationId = crypto.randomUUID()
     const appUrl = process.env.APP_URL ?? request.nextUrl.origin
     const { data: invitation, error: invitationError } =
       await service.auth.admin.inviteUserByEmail(email, {
@@ -83,7 +84,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const correlationId = crypto.randomUUID()
     const { error: registrationError } = await service.rpc('platform_admin_create', {
       p_user_id: invitation.user.id,
       p_role: role,
@@ -92,7 +92,26 @@ export async function POST(request: NextRequest) {
     })
 
     if (registrationError) {
-      await service.auth.admin.deleteUser(invitation.user.id)
+      const { error: cleanupError } = await service.auth.admin.deleteUser(invitation.user.id)
+
+      // Invitation delivery happens before the audited database write. If the
+      // compensating delete fails, surface a reconciliation reference instead
+      // of silently leaving an invited identity without a platform role.
+      console.error('Platform administrator invitation compensation failed', {
+        correlationId,
+        cleanupFailed: Boolean(cleanupError),
+      })
+
+      if (cleanupError) {
+        return NextResponse.json(
+          {
+            error: 'Administrator registration failed and the invited identity requires reconciliation',
+            correlationId,
+          },
+          { status: 500 }
+        )
+      }
+
       throw new Error('The invitation was sent but administrator registration failed')
     }
 
