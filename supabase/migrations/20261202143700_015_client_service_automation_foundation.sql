@@ -254,6 +254,8 @@ create trigger client_organizations_set_updated_at before update on public.clien
 for each row execute function public.set_updated_at();
 create trigger client_memberships_set_updated_at before update on public.client_memberships
 for each row execute function public.set_updated_at();
+create trigger client_operator_assignments_set_updated_at before update on public.client_operator_assignments
+for each row execute function public.set_updated_at();
 create trigger service_catalog_set_updated_at before update on public.service_catalog
 for each row execute function public.set_updated_at();
 create trigger service_contracts_set_updated_at before update on public.service_contracts
@@ -425,8 +427,7 @@ grant select on public.client_organizations, public.client_memberships,
 to authenticated;
 grant insert (client_id, contract_service_id, requested_by, request_type, idempotency_key, title, description)
   on public.client_service_requests to authenticated;
-revoke all on public.client_audit_logs, public.client_deliverables,
-  public.client_operator_assignments from anon, authenticated;
+revoke all on public.client_operator_assignments from anon, authenticated;
 grant all on public.client_operator_assignments to service_role;
 revoke all on public.client_audit_logs, public.client_deliverables from anon;
 grant all on public.client_audit_logs, public.client_deliverables to service_role;
