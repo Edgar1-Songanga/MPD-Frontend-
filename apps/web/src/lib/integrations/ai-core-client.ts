@@ -26,9 +26,9 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
   const apiKey = process.env.AI_CORE_API_KEY?.trim()
   const signingSecret = process.env.AI_CONTEXT_SIGNING_SECRET
   const bypass = process.env.AI_CORE_VERCEL_BYPASS?.trim()
-  const space = process.env.AI_CORE_SPACE?.trim() || 'magestade'
-  const issuer = process.env.AI_CONTEXT_ISSUER?.trim() || 'magestade-api'
-  const audience = process.env.AI_CONTEXT_AUDIENCE?.trim() || 'ai-core'
+  const space = 'magestade'
+  const issuer = 'magestade-api'
+  const audience = 'ai-core'
 
   if (!baseUrl || !apiKey || !signingSecret || apiKey.length < 32 || signingSecret.length < 32) {
     throw new Error('AI_CORE_NOT_CONFIGURED')
