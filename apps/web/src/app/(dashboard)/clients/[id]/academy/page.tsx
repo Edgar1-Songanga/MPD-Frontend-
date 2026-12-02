@@ -45,7 +45,7 @@ export default async function ClientAcademyPage({ params }: Props) {
   const supabase = await createClient() as any
   const [{ data: organization }, { data: programs, error: programError }, { data: enrollments, error: enrollmentError }, { data: employees, error: employeeError }] =
     await Promise.all([
-      supabase.from('client_organizations').select('display_name').eq('id', clientId).maybeSingle(),
+      supabase.from('client_organizations').select('display_name, timezone').eq('id', clientId).maybeSingle(),
       supabase.from('client_training_programs')
         .select('id, program_code, title, description, delivery_mode, status, starts_at, ends_at, capacity, published_by, published_at, created_by')
         .eq('client_id', clientId)
@@ -67,6 +67,8 @@ export default async function ClientAcademyPage({ params }: Props) {
   if (!organization || programError || enrollmentError || employeeError) {
     return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar os registos de Academy.</p>
   }
+
+  const clientTimeZone = organization.timezone || 'UTC'
 
   const employeeOptions = (employees ?? []).map((employee: any) => ({
     id: employee.id,
@@ -92,7 +94,7 @@ export default async function ClientAcademyPage({ params }: Props) {
         <p className="mt-2 max-w-3xl text-sm text-slate-600">Programas de formação, inscrições, acompanhamento de progresso e conclusão. A emissão de certificados e acreditações não está activada nesta fase.</p>
       </div>
 
-      {canWrite && <AcademyProgramForm clientId={clientId} />}
+      {canWrite && <AcademyProgramForm clientId={clientId} timeZone={clientTimeZone} />}
 
       <section className="space-y-4">
         <div>
@@ -114,8 +116,8 @@ export default async function ClientAcademyPage({ params }: Props) {
                       <h3 className="mt-1 font-semibold text-slate-950">{program.title}</h3>
                       {program.description && <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm text-slate-600">{program.description}</p>}
                       <p className="mt-2 text-xs text-slate-500">
-                        {program.starts_at ? new Date(program.starts_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeZone: 'Africa/Luanda' }) : 'Sem data de início'}
-                        {program.ends_at ? ` — ${new Date(program.ends_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeZone: 'Africa/Luanda' })}` : ''}
+                        {program.starts_at ? new Date(program.starts_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeZone: clientTimeZone }) : 'Sem data de início'}
+                        {program.ends_at ? ` — ${new Date(program.ends_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeZone: clientTimeZone })}` : ''}
                         {program.capacity ? ` · Capacidade ${program.capacity}` : ''}
                       </p>
                     </div>
