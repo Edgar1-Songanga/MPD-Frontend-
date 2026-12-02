@@ -386,3 +386,8 @@ Teste transaccional com as migrações 015–023: a inserção de um colaborador
 A migração 022 acrescenta controlos de publicação de programas, capacidade de inscrições, elegibilidade de colaboradores activos e transições de inscrição com progresso e autoria de conclusão. A revisão de segurança substituiu os sinalizadores de sessão personalizados por uma verificação do papel `service_role` nas funções de transição, impedindo que o fluxo dependa de uma variável de sessão controlável pelo cliente.
 
 Teste transaccional com as migrações 015–023: publicação directa por sessão authenticated foi bloqueada; publicação através da função protegida foi aceite por operador com nível approve; a capacidade máxima de uma inscrição foi respeitada; a inscrição passou por enrolled, in_progress (60%) e completed (100%); `completed_by` foi registado; e foram produzidas dez entradas de auditoria. Todos os dados de teste foram revertidos.
+
+
+### Observabilidade da automação
+
+Foi criada a página de consulta `/platform/automation`, visível apenas a quem tem `automation.read`. Apresenta contagens de execuções por estado, eventos da outbox, aprovações pendentes, definições activas, execuções recentes e eventos em dead-letter. Não expõe payloads de execução nem dados pessoais dos clientes e não oferece botões de reprocessamento ou activação. A página depende das migrações 015–023 estarem aplicadas; se as tabelas ainda não existirem, apresenta um estado de indisponibilidade sem tentar executar tarefas.
