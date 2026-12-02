@@ -29,6 +29,11 @@ export default async function ClientsDirectoryPage() {
         <p className="text-sm font-medium text-slate-500">Operação de serviços</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Clientes</h1>
         <p className="mt-2 text-sm text-slate-600">Acede apenas às organizações para as quais tens autorização ou atribuição activa.</p>
+        {context.permissions.has('clients.manage') && (
+          <Link href="/clients/new" className="mt-4 inline-flex rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white">
+            Registar novo cliente
+          </Link>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
