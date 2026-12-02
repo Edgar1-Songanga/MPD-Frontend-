@@ -63,7 +63,15 @@ export default async function ClientPayrollPage({ params }: Props) {
     return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar os registos de Payroll.</p>
   }
 
-  const clientTimeZone = organization.timezone || 'UTC'
+  const clientTimeZone = (() => {
+    const candidate = organization.timezone || 'UTC'
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: candidate }).format()
+      return candidate
+    } catch {
+      return 'UTC'
+    }
+  })()
 
   const periodRows = (periods ?? []) as Array<{
     id: string
