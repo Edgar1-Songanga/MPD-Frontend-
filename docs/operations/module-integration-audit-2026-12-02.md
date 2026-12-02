@@ -278,3 +278,20 @@ A migração 019 e as migrações anteriores continuam staged no GitHub; nenhuma
 
 
 A migração 019 foi novamente validada após acrescentar verificações que impedem activar contratos expirados ou sem pelo menos um serviço activo. A execução conjunta das migrações 015–019 em transacção de ensaio terminou sem erros e foi revertida. A base activa continua sem estas migrações.
+
+
+### Primeira automação executável e notificações
+
+A migração 020 prepara notificações internas por destinatário, com RLS que só permite consulta pelo destinatário e permissão de actualização limitada ao campo read_at. Foram registadas sete definições versionadas, uma por serviço, para o evento de submissão de pedido. Estas definições executam apenas a criação de notificações internas; não enviam email, não processam salários e não chamam APIs externas.
+
+Foi implementado um worker de execução separado do dispatcher da outbox. O dispatcher transforma eventos transaccionais em execuções idempotentes; o worker reclama execuções com SKIP LOCKED, valida a definição contra uma allowlist, executa o handler de notificação, regista tentativas e aplica retry/backoff. O worker exige AUTOMATION_WORKER_SECRET ou CRON_SECRET e o controlo automation_engine em estado enabled/available. Continua bloqueado por defeito e não existe ainda agendamento cron configurado.
+
+Teste transaccional conjunto 015–020:
+- Pedido de serviço criado e evento adicionado à outbox.
+- Evento convertido numa execução idempotente.
+- Execução reclamada e concluída.
+- Duas notificações criadas: confirmação para o requerente e aviso para o operador atribuído.
+- Uma definição por cada um dos sete serviços.
+- Toda a transacção foi revertida com ROLLBACK.
+
+A interface agora inclui um centro de notificações interno e uma feed no portal do cliente, com marcação individual de leitura. O motor continua fechado até às migrações, configuração de segredo, agendamento e validação operacional.
