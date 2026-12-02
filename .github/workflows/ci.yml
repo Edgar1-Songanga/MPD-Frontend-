@@ -45,10 +45,13 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Commit the initial lockfile
-        if: ${{ hashFiles('pnpm-lock.yaml') == '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if git ls-files --error-unmatch pnpm-lock.yaml >/dev/null 2>&1; then
+            echo "Dependency lockfile is already committed."
+            exit 0
+          fi
           test -s pnpm-lock.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
