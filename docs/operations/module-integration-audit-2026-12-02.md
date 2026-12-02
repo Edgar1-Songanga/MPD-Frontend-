@@ -187,3 +187,25 @@ Teste RLS/auditoria transaccional:
 - Todos os dados e identidades de teste foram revertidos com ROLLBACK.
 
 O portal e a API estão preparados, mas não estão activos: o controlo client_portal permanece staged como disabled/in_development e a migração não foi aplicada à base de dados activa.
+
+
+### Workforce — primeira vertical operacional preparada
+
+Foi acrescentada a migração 016, ainda não aplicada à base activa, com:
+- Registos de colaboradores por cliente, número de colaborador único por cliente e estado de vínculo.
+- Registos de assiduidade por colaborador/data, com validação de horários e estado de emprego.
+- Leitura do lado do cliente limitada aos papéis owner, admin e approver; viewer não consulta dados de colaboradores.
+- Escrita canónica limitada a operadores internos com atribuição activa e nível operate/approve, ou a administradores com permissão global.
+- Sem recolha de número de identificação civil, SSN ou data de nascimento nesta primeira versão; a minimização de dados pessoais é intencional.
+- Auditoria automática de criação/actualização e eventos duráveis na outbox para colaboradores e assiduidade, na mesma transacção.
+- API de colaboradores (GET/POST/PATCH), API de assiduidade (GET/POST), área operacional por cliente e endpoint de consulta read-only para o portal do cliente.
+
+Validação SQL transaccional:
+- Operador atribuído criou colaborador e registo de assiduidade.
+- Auditoria de colaborador e assiduidade criada.
+- Quando existe definição de automação activa para o evento, a operação gera um evento outbox com approvalRequired=true para políticas REQUIRED.
+- A leitura de colaboradores ficou isolada por cliente.
+- O cliente não pode criar directamente o registo canónico; essa execução permanece com operadores atribuídos.
+- Dados de teste revertidos com ROLLBACK.
+
+O módulo Workforce continua desactivado/em desenvolvimento no controlo operacional. A migração 016 e as APIs não foram activadas em produção; a área operacional mostra explicitamente o estado indisponível enquanto o controlo não for aprovado.
