@@ -68,7 +68,15 @@ export default async function ClientAcademyPage({ params }: Props) {
     return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar os registos de Academy.</p>
   }
 
-  const clientTimeZone = organization.timezone || 'UTC'
+  const clientTimeZone = (() => {
+    const candidate = organization.timezone || 'UTC'
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: candidate }).format()
+      return candidate
+    } catch {
+      return 'UTC'
+    }
+  })()
 
   const employeeOptions = (employees ?? []).map((employee: any) => ({
     id: employee.id,
