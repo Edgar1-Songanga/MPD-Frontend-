@@ -16,7 +16,9 @@ insert into public.platform_role_permissions(role, permission_key)
 values
   ('owner','automation.approve'),
   ('admin','automation.approve'),
-  ('support','automation.approve')
+  ('support','automation.approve'),
+  ('admin','automation.read'),
+  ('support','automation.read')
 on conflict do nothing;
 
 create or replace function public.decide_automation_approval(
