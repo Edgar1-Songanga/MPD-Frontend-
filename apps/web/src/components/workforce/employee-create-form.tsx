@@ -9,11 +9,12 @@ export function EmployeeCreateForm({ clientId }: { clientId: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const formElement = event.currentTarget
     setSaving(true)
     setMessage('')
     setError(false)
 
-    const form = new FormData(event.currentTarget)
+    const form = new FormData(formElement)
     const payload = {
       clientId,
       employeeNumber: String(form.get('employeeNumber') ?? ''),
@@ -35,7 +36,7 @@ export function EmployeeCreateForm({ clientId }: { clientId: string }) {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Não foi possível criar o registo.')
       setMessage('Registo criado com sucesso.')
-      event.currentTarget.reset()
+      formElement.reset()
     } catch (cause) {
       setError(true)
       setMessage(cause instanceof Error ? cause.message : 'Não foi possível criar o registo.')
