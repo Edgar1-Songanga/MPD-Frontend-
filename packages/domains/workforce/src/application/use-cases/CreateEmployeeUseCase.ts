@@ -6,7 +6,10 @@ import type { PermissionService } from '@magestade/core'
 
 const createEmployeeSchema = z.object({
   employeeNumber: z.string().trim().min(2).max(40),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const date = new Date(value + 'T00:00:00.000Z')
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  }),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(254),
