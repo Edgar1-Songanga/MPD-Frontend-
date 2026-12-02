@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { FormEvent } from 'react'
 
 type EmployeeOption = { id: string; employeeNumber: string; name: string }
 
