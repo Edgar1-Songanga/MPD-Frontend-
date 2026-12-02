@@ -333,7 +333,8 @@ begin
   if v_enrollment.status = 'invited' then
     v_allowed := p_next_status in ('enrolled','withdrawn') and p_progress_percent = 0;
   elsif v_enrollment.status = 'enrolled' then
-    v_allowed := p_next_status in ('in_progress','withdrawn') and p_progress_percent = 0;
+    v_allowed := (p_next_status = 'in_progress' and p_progress_percent < 100)
+      or (p_next_status = 'withdrawn');
   elsif v_enrollment.status = 'in_progress' then
     v_allowed := (p_next_status = 'in_progress' and p_progress_percent < 100)
       or (p_next_status = 'completed' and p_progress_percent = 100)
