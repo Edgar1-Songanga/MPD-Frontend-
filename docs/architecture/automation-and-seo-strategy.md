@@ -21,17 +21,19 @@ Required capabilities:
 - Operational visibility for queue depth, execution latency, failure rates, retries and stuck workflows.
 - Data minimisation, retention policies and auditable access to client information.
 
-The core package now provides versioned automation contracts, validation, tenant-scoped idempotency, atomic approval-gate repository contracts, handler orchestration, attempt recording contracts and bounded retry decisions. A database migration has been staged and syntax-tested inside a transaction that was rolled back. It defines client tenancy, internal operator assignments, contracts, service requests, client audit logs, deliverables, workflow definitions, executions, approvals, attempts, an outbox and leased worker claims. The migration is not applied to the live database. A concrete Supabase repository adapter, authenticated worker endpoint, scheduler/trigger, approval decision API, client request API and cross-tenant RLS tests remain required before this can be called a durable production runtime.
+The core package now provides versioned automation contracts, validation, tenant-scoped idempotency, atomic approval-gate repository contracts, handler orchestration, attempt recording contracts and bounded retry decisions. A database migration has been staged and syntax-tested inside a transaction that was rolled back. Its RLS was also tested with simulated client users and an assigned internal operator: each could see only the assigned/owned tenant, client requests were restricted to active contracted services, client users could not set privileged request columns, and only service_role could execute worker-claim RPCs or read raw automation payloads. The migration is not applied to the live database. A concrete Supabase repository adapter, authenticated worker endpoint, scheduler/trigger, approval decision API and client request API remain required before this can be called a durable production runtime.
 
 ## Implementation sequence
 
-1. Establish client tenancy, memberships, service contracts and server-side tenant authorization.
-2. Add database-backed workflow definitions, execution records, approval records and an outbox with RLS and uniqueness constraints.
-3. Add a worker/queue adapter with bounded concurrency, retries, dead-letter handling and idempotent processing.
+1. Review and apply the staged client tenancy, memberships, operator assignments and service-contract schema after release approval.
+2. Generate database types from the applied schema and implement the Supabase repository adapter with atomic execution/approval persistence.
+3. Implement the authenticated worker endpoint, scheduler/trigger, bounded concurrency, retries, dead-letter handling and idempotent processing.
 4. Add a workflow orchestration service and operational monitoring.
 5. Integrate each service domain through explicit workflow handlers and contract tests.
 6. Add client-facing status, approval and notification experiences.
-7. Introduce AI-assisted classification, extraction and recommendations only behind permission checks, confidence thresholds, human review and audit trails. AI must not autonomously make high-impact employment, payroll, compliance or legal decisions.\n\nThe staged service catalogue registers Workforce, Payroll, Academy, Compliance, Offshore, CV and Integration services as planned. Corresponding operation controls, the client portal and the automation engine are staged disabled/in-development. No service is marked available by this migration.
+7. Introduce AI-assisted classification, extraction and recommendations only behind permission checks, confidence thresholds, human review and audit trails. AI must not autonomously make high-impact employment, payroll, compliance or legal decisions.
+
+The staged service catalogue registers Workforce, Payroll, Academy, Compliance, Offshore, CV and Integration services as planned. Corresponding operation controls, the client portal and the automation engine are staged disabled/in-development. No service is marked available by this migration.
 
 ## Search engine optimisation
 
@@ -42,7 +44,8 @@ SEO applies to public, indexable pages, not authenticated client or operator wor
 - Keep private routes, APIs, authentication pages and client workspaces out of search indexes.
 - Establish metadata conventions, canonical URL rules and social sharing metadata.
 - Ensure public pages are server-rendered or statically rendered where appropriate.
-- Maintain accessible semantic HTML, descriptive headings, image alternative text and fast page delivery.\n- Authentication and authenticated dashboard route groups now emit noindex metadata; robots.txt disallows crawling private API, authentication, platform and workspace paths.
+- Maintain accessible semantic HTML, descriptive headings, image alternative text and fast page delivery.
+- Authentication and authenticated dashboard route groups now emit noindex metadata; robots.txt disallows crawling private API, authentication, platform and workspace paths.
 - Avoid exposing client names, documents, identifiers or private operational data in metadata, URLs, structured data or sitemaps.
 
 ### When public pages are created
