@@ -6,7 +6,7 @@ import type { PermissionService } from '@magestade/core'
 
 const createEmployeeSchema = z.object({
   employeeNumber: z.string().trim().min(2).max(40),
-  startDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(254),
