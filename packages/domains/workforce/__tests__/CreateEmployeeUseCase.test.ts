@@ -21,7 +21,11 @@ describe('CreateEmployeeUseCase', () => {
   it('checks permission, persists with tenant context and publishes a correlated event', async () => {
     const employee = {
       id: 'employee-1',
-      companyId: 'company-1',
+      clientId: 'company-1',
+      employeeNumber: 'EMP-001',
+      startDate: '2026-12-01',
+      employeeNumber: 'EMP-001',
+      startDate: '2026-12-01',
       firstName: 'Ana',
       lastName: 'Silva',
       email: 'ana@example.test',
@@ -58,7 +62,9 @@ describe('CreateEmployeeUseCase', () => {
       'workforce'
     )
     expect(employeeService.createEmployee).toHaveBeenCalledWith({
-      companyId: 'company-1',
+      clientId: 'company-1',
+      employeeNumber: 'EMP-001',
+      startDate: '2026-12-01',
       firstName: 'Ana',
       lastName: 'Silva',
       email: 'ana@example.test',
@@ -68,9 +74,10 @@ describe('CreateEmployeeUseCase', () => {
     })
     expect(eventBus.publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: 'employee.created',
+        type: 'workforce.employee.created',
         aggregateId: 'employee-1',
         correlationId: 'correlation-1',
+        data: expect.objectContaining({ clientId: 'company-1', employeeNumber: 'EMP-001' }),
       })
     )
     expect(result).toEqual(employee)
