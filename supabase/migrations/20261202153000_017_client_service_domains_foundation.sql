@@ -451,6 +451,7 @@ begin
       'grant select, insert, update on public.%I to authenticated',
       item.table_name
     );
+    execute format('grant all on public.%I to service_role', item.table_name);
     execute format(
       'revoke delete on public.%I from authenticated',
       item.table_name
