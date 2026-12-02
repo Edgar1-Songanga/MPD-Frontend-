@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { requireClientOperatorAccess, assertClientOperationEnabled, ClientOperationUnavailableError } from '@/lib/client/operators'
 import { EmployeeCreateForm } from '@/components/workforce/employee-create-form'
 import { AttendanceCreateForm } from '@/components/workforce/attendance-create-form'
+import { EmployeeStatusControl } from '@/components/workforce/employee-status-control'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -137,7 +138,7 @@ export default async function ClientWorkforcePage({ params }: Props) {
           <p className="p-5 text-sm text-slate-500">Ainda não existem registos de colaboradores para esta organização.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-medium">Número</th>
@@ -146,6 +147,7 @@ export default async function ClientWorkforcePage({ params }: Props) {
                   <th className="px-5 py-3 font-medium">Função</th>
                   <th className="px-5 py-3 font-medium">Estado</th>
                   <th className="px-5 py-3 font-medium">Início</th>
+                  {canWrite && <th className="px-5 py-3 font-medium">Gestão de estado</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -157,6 +159,15 @@ export default async function ClientWorkforcePage({ params }: Props) {
                     <td className="px-5 py-3 text-slate-700">{employee.job_title}</td>
                     <td className="px-5 py-3 text-slate-700">{employee.employment_status}</td>
                     <td className="px-5 py-3 text-slate-700">{employee.start_date}</td>
+                    {canWrite && (
+                      <td className="px-5 py-3">
+                        <EmployeeStatusControl
+                          clientId={clientId}
+                          employeeId={employee.id}
+                          status={employee.employment_status}
+                        />
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
