@@ -368,6 +368,6 @@ Foi acrescentada a camada inicial de operação Payroll para cada cliente:
 
 A migração 021 foi testada em conjunto com as migrações 015–020 dentro de uma única transacção revertida. O teste criou um período e uma rubrica, confirmou que o preparador não consegue aprovar o próprio período, confirmou a aprovação por segundo operador, tentou uma alteração directa de estado por utilizador authenticated (bloqueada por privilégios de coluna/tabela) e verificou cinco entradas de auditoria. Resultado: aprovado pelo segundo operador; nenhuma alteração persistida porque o teste terminou em ROLLBACK.
 
-A importação TypeScript de FormEvent é explícita (import type { FormEvent } from 'react') e os três formulários usam FormEvent<HTMLFormElement>. O workflow CI do commit be754433c631d8829832e503ea872718c29fb3f3 terminou com sucesso (run 360).
+A importação TypeScript de FormEvent é explícita (import type { FormEvent } from 'react') e os dois handlers de submissão de formulários usam FormEvent<HTMLFormElement>. O workflow CI do commit be754433c631d8829832e503ea872718c29fb3f3 terminou com sucesso (run 360).
 
 Limites deliberados desta fase: não há ainda cálculo de salário bruto/líquido, imposto, INSS, benefícios, regras legais por jurisdição, fecho contabilístico, ficheiros bancários ou execução de pagamentos. Não activar Payroll até validar legislação aplicável, fórmulas com especialista local, controlos de reconciliação e testes de ponta a ponta. A aprovação de um período não equivale a pagamento.
