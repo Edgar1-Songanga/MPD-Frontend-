@@ -22,6 +22,7 @@ export interface AutomationAttemptRecord {
 export interface AutomationEngineRepository extends AutomationExecutionRepository {
   createApproval(request: AutomationApprovalRequest): Promise<void>
   recordAttempt(attempt: AutomationAttemptRecord): Promise<void>
+  isApprovalApproved(tenantId: string, executionId: string): Promise<boolean>
   updateStatus(
     tenantId: string,
     executionId: string,
