@@ -6,7 +6,7 @@ import type { FormEvent } from 'react'
 type EmployeeOption = { id: string; employeeNumber: string; name: string }
 
 function localDateTimeToIso(value: string, timeZone: string): string {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value)
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
   if (!match) throw new Error('INVALID_LOCAL_DATE_TIME')
   const [, year, month, day, hour, minute] = match
   const expected = [Number(year), Number(month), Number(day), Number(hour), Number(minute)]
