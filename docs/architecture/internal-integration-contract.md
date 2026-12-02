@@ -6,27 +6,36 @@ A plataforma institucional deve integrar serviços internos sem acoplar os módu
 
 ## Estado actual
 
-Foi criado o pacote `@magestade/domains-integrations` com:
-- contrato tipado para conectores internos e conectores por cliente;
-- capacidades explícitas por conector;
-- contexto de execução com tenant, actor, correlation ID e idempotency key;
-- referência opaca a segredo, sem transportar credenciais em texto simples;
-- estados de saúde e resultados de execução;
-- registry que rejeita chaves duplicadas e metadados/capacidades inválidos;
-- testes para registo, resolução, duplicação e cópia defensiva de metadados.
+Foi inspeccionado o repositório público do AI Core partilhado. Existe um contrato real de API:
+- endpoint: `POST /api/v1/ai/generate`;
+- operação suportada por este endpoint: `CHAT`;
+- autenticação de serviço: `x-ai-core-key`;
+- contexto de produto/tenant: `x-ai-context-token`, assinado com HMAC-SHA256;
+- correlação: `x-correlation-id`;
+- corpo: `space`, `operation`, `input`, `tenantId`, `userId`, `roles`, com `conversationId` opcional;
+- o contexto assinado tem validade máxima de cinco minutos; a integração usa quatro minutos.
 
-Ainda não existe um adaptador funcional para Marka Zion. O repositório não contém código, URL de API, especificação OpenAPI, contrato de eventos ou mecanismo de autenticação desse serviço. Não foram inventados endpoints nem credenciais.
+O repositório do AI Core contém actualmente os espaços de produto integrados `zion` e `marka`, e a configuração de exemplo permite os emissores `zion-api` e `marka-api`. Não foi encontrada uma configuração de espaço ou emissor para Magestade.
 
-## Contrato necessário para o adaptador Marka Zion
+No ramo corporativo foi criado:
+- o pacote `@magestade/domains-integrations` com contrato tipado e registry;
+- um cliente server-only que assina o contexto e chama o endpoint oficial;
+- a rota `POST /api/internal/ai/chat`, que deriva utilizador, papel e tenant da sessão/atribuição verificada;
+- a permissão `ai.use` e o controlo operacional `ai_assistant`, inicialmente desactivado.
 
-Antes de implementar chamadas reais, o serviço deve disponibilizar e confirmar:
-1. URL base por ambiente (sandbox e produção) e versão da API.
-2. Método de autenticação, rotação de credenciais e scopes mínimos.
-3. Operações permitidas, schemas de pedido/resposta e limites de tamanho.
-4. Eventos/webhooks, assinatura, timestamp, prevenção de replay e política de retries.
-5. Chaves de idempotência e comportamento perante pedidos repetidos.
-6. Timeouts, rate limits, códigos de erro e política de indisponibilidade.
-7. Dados pessoais tratados, finalidade, retenção e localização do processamento.
+A integração está preparada no código, mas não está activa nem foi testada contra o endpoint remoto. A rota permanece bloqueada pelo controlo operacional e falha fechada se faltarem as credenciais.
+
+## Activação externa necessária
+
+Antes de permitir tráfego, a configuração do AI Core terá de:
+1. Registar um espaço isolado `magestade` no registry de produto.
+2. Adicionar `magestade-api` a `AI_ALLOWED_CONTEXT_ISSUERS`.
+3. Manter `AI_CONTEXT_AUDIENCE=ai-core` e configurar uma chave de API e segredo HMAC de alta entropia, iguais nos dois serviços.
+4. Não adicionar `magestade-api` a `AI_OWNER_CONTEXT_ISSUERS`; a integração usa sempre `STANDARD`.
+5. Configurar políticas e instruções específicas do espaço Magestade. Na primeira fase, não disponibilizar ferramentas de escrita nem acções sensíveis.
+6. Configurar o URL base e, se o deployment estiver protegido, o bypass de servidor em variáveis de ambiente server-side.
+
+A configuração efectiva do deployment AI Core e a saúde do endpoint ainda não foram verificadas. O código da integração corporativa não deve ser considerado operacional até a configuração do espaço/emissor ser aplicada e um teste autenticado de ponta a ponta passar.
 
 ## Regras de segurança e operação
 
