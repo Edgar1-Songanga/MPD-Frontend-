@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 
 type EmployeeOption = { id: string; employeeNumber: string; name: string }
 
@@ -8,7 +9,7 @@ export function PayrollPeriodForm({ clientId }: { clientId: string }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     setSaving(true)
@@ -66,7 +67,7 @@ export function PayrollItemForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     setSaving(true)
