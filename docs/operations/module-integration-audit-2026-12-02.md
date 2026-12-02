@@ -516,3 +516,12 @@ O trabalho só poderá ser declarado integrado quando:
 8. Preview no Vercel passar testes de autenticação, autorização, persistência, runtime e experiência móvel.
 
 O commit de documentação de deployment `6a5a1ef13d84efbcdc469a5f55da4a8a3005224e` passou no CI. Esta actualização de auditoria regista evidência do ambiente real e não altera a base de dados nem activa funcionalidades.
+
+
+### Worker — gravação atómica de falhas (migração 026)
+
+A revisão de execução identificou que o worker tratava a falha com uma leitura antiga do contador de tentativas e fazia uma actualização directa, sem confirmação transaccional do novo estado. Foi acrescentada a migração 026 com a função `record_automation_worker_failure`, disponível apenas para `service_role`. A função bloqueia a execução com `FOR UPDATE`, volta a ler o contador actual, aplica o limite `max_attempts`, calcula backoff limitado com base na política guardada, grava a tentativa, actualiza o estado e cria auditoria na mesma transacção. Chamadas duplicadas não consomem outra tentativa quando a execução já saiu de `running`.
+
+A rota do worker passou a chamar essa função e a reportar separadamente erros de persistência do estado (`stateUpdateErrors`). A migração 026 está apenas na branch; não foi aplicada no Supabase activo. Antes de aplicar, é necessário executar a validação SQL numa base de teste com as migrações 015–026, incluindo: concorrência entre duas chamadas, limite de tentativas, backoff, repetição da mesma decisão, falha de auditoria e rollback integral.
+
+O CI valida TypeScript/build, mas não substitui estes testes transaccionais SQL. Não declarar o worker pronto para produção até a validação da migração 026 estar concluída.
