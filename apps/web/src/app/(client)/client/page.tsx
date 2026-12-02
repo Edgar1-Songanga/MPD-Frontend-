@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { ClientServiceRequestForm } from '@/components/client/client-service-request-form'
+import { NotificationFeed } from '@/components/client/notification-feed'
 import { createClient } from '@/lib/supabase/server'
 import {
   assertClientPortalEnabled,
@@ -95,6 +96,12 @@ export default async function ClientHomePage() {
       }
     })
     .filter(Boolean)
+  const { data: notifications } = await client
+    .from('client_notifications')
+    .select('id, title, body, notification_type, resource_type, resource_id, read_at, created_at')
+    .eq('recipient_user_id', context.user.id)
+    .order('created_at', { ascending: false })
+    .limit(20)
 
   return (
     <section className="space-y-8">
@@ -113,6 +120,8 @@ export default async function ClientHomePage() {
           </article>
         ))}
       </div>
+
+      <NotificationFeed notifications={notifications ?? []} />
 
       <div>
         <h2 className="text-lg font-semibold text-slate-950">Solicitar um serviço</h2>
