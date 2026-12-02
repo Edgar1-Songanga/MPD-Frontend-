@@ -391,3 +391,10 @@ Teste transaccional com as migrações 015–023: publicação directa por sess�
 ### Observabilidade da automação
 
 Foi criada a página de consulta `/platform/automation`, visível apenas a quem tem `automation.read`. Apresenta contagens de execuções por estado, eventos da outbox, aprovações pendentes, definições activas, execuções recentes e eventos em dead-letter. Não expõe payloads de execução nem dados pessoais dos clientes e não oferece botões de reprocessamento ou activação. A página depende das migrações 015–023 estarem aplicadas; se as tabelas ainda não existirem, apresenta um estado de indisponibilidade sem tentar executar tarefas.
+
+
+### Consistência de fuso horário por cliente
+
+As páginas de Academy e Payroll passaram a usar o fuso horário guardado no workspace do cliente, com fallback seguro para UTC se o valor configurado não for reconhecido. O formulário de Academy converte a hora local do cliente para UTC antes de enviar; o endpoint aceita apenas timestamps UTC ISO-8601 estritos e rejeita horas locais inexistentes em transições de horário de Verão. Isto evita que o fuso horário do dispositivo do operador altere silenciosamente o horário contratado da formação. A validação de conversão foi verificada para Africa/Luanda, America/New_York e uma hora inexistente na mudança de horário de Verão.
+
+CI: o workflow do commit cf74162a7a847db614568b304266944759133f21 terminou com sucesso (run 379), incluindo build dos pacotes, build Next.js e testes unitários.
