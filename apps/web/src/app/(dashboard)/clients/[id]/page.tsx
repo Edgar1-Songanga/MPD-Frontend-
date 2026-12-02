@@ -84,6 +84,9 @@ export default async function ClientDetailPage({ params }: Props) {
         <Link href={`/clients/${clientId}/workforce`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">
           Abrir Workforce
         </Link>
+        <Link href={`/clients/${clientId}/payroll`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">
+          Abrir Payroll
+        </Link>
       </div>
 
       <section className="space-y-4">
