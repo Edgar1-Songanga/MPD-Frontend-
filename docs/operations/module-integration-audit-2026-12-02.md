@@ -371,3 +371,12 @@ A migração 021 foi testada em conjunto com as migrações 015–020 dentro de 
 A importação TypeScript de FormEvent é explícita (import type { FormEvent } from 'react') e os dois handlers de submissão de formulários usam FormEvent<HTMLFormElement>. O workflow CI do commit be754433c631d8829832e503ea872718c29fb3f3 terminou com sucesso (run 360).
 
 Limites deliberados desta fase: não há ainda cálculo de salário bruto/líquido, imposto, INSS, benefícios, regras legais por jurisdição, fecho contabilístico, ficheiros bancários ou execução de pagamentos. Não activar Payroll até validar legislação aplicável, fórmulas com especialista local, controlos de reconciliação e testes de ponta a ponta. A aprovação de um período não equivale a pagamento.
+
+
+### Automação — correcção da cadeia de notificações de domínio
+
+A revisão integrada encontrou uma incompatibilidade que teria impedido a entrega das notificações de eventos de domínio: o worker produzia o tipo `client_domain_event`, mas a restrição da tabela de notificações aceitava apenas os dois tipos de notificações de pedidos. A migração 020 foi corrigida antes de aplicação.
+
+A mesma revisão identificou que os triggers de domínio já publicavam eventos na outbox, mas faltavam definições de automação allowlisted para esses eventos. A migração 020 agora regista definições versionadas e explicitamente allowlisted para eventos de Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações. O worker valida o ID da automação, o módulo, o tipo de evento e a relação do agregado antes de executar o handler; estes handlers apenas criam notificações internas, não executam pagamentos nem chamam fornecedores externos.
+
+Teste transaccional da cadeia completa: a inserção de um colaborador produziu um evento na outbox; a definição de automação correspondente foi encontrada; uma execução referenciando essa definição foi criada; e uma notificação `client_domain_event` foi aceite pela tabela. Resultado: 1 evento, 1 definição e 1 notificação. A transacção foi revertida.
