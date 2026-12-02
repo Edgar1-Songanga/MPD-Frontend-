@@ -525,3 +525,10 @@ A revisão de execução identificou que o worker tratava a falha com uma leitur
 A rota do worker passou a chamar essa função e a reportar separadamente erros de persistência do estado (`stateUpdateErrors`). A migração 026 está apenas na branch; não foi aplicada no Supabase activo. Antes de aplicar, é necessário executar a validação SQL numa base de teste com as migrações 015–026, incluindo: concorrência entre duas chamadas, limite de tentativas, backoff, repetição da mesma decisão, falha de auditoria e rollback integral.
 
 O CI valida TypeScript/build, mas não substitui estes testes transaccionais SQL. Não declarar o worker pronto para produção até a validação da migração 026 estar concluída.
+
+
+### Reprodutibilidade de dependências — bloqueio adicional
+
+A árvore Git do commit de auditoria não contém `pnpm-lock.yaml`, `package-lock.json` nem `yarn.lock`. O workflow CI usa `pnpm install --no-frozen-lockfile`, logo cada execução pode resolver versões transitivas diferentes dentro dos intervalos declarados. O build verde confirma o estado daquela execução, mas não garante repetibilidade entre CI, Vercel e desenvolvimento local.
+
+Antes de ligar o repositório ao Vercel, é necessário gerar e versionar o lockfile pnpm no próprio workspace, rever a resolução e mudar CI para `pnpm install --frozen-lockfile`. Não foi fabricado um lockfile manualmente nem criado um ambiente Vercel pago apenas para o gerar.
