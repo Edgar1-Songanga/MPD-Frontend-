@@ -167,3 +167,23 @@ Teste transaccional adicional do RPC:
 - Total persistido durante o teste: 1 execução e 1 aprovação pendente.
 - Estado inicial da execução: waiting_approval.
 - Toda a operação foi revertida com ROLLBACK.
+
+
+### Portal do cliente e pedidos de serviço
+
+- Foi criado um contexto de autenticação independente para membros de organizações cliente, separado do contexto de administrador da plataforma.
+- O pós-login passa a encaminhar administradores activos para o centro de controlo e utilizadores com membership activa para a área do cliente.
+- Foi criado o esqueleto protegido do portal, com consulta de contratos e pedidos, e um estado explícito de indisponibilidade enquanto o controlo client_portal permanecer desactivado.
+- Foi criada uma API de consulta/submissão de pedidos de serviço. O servidor valida a membership; a base de dados volta a validar RLS, serviço contratado, contrato activo, organização activa e papel do utilizador.
+- O papel viewer é de leitura; owner, admin e approver podem submeter pedidos. O cliente não pode escolher o estado do pedido.
+- A inserção de pedido cria automaticamente um registo de auditoria na mesma transacção, com correlation_id e sem copiar conteúdo pessoal desnecessário.
+
+Teste RLS/auditoria transaccional:
+- Pedido do owner: estado submitted.
+- Registo de auditoria criado: 1.
+- Cliente A não consegue consultar Cliente B: 0 registos.
+- Viewer não consegue submeter pedido: bloqueado.
+- Operador atribuído consegue consultar apenas Cliente A: 1 organização; Cliente B: 0.
+- Todos os dados e identidades de teste foram revertidos com ROLLBACK.
+
+O portal e a API estão preparados, mas não estão activos: o controlo client_portal permanece staged como disabled/in_development e a migração não foi aplicada à base de dados activa.
