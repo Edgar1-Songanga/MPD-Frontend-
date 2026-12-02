@@ -295,3 +295,6 @@ Teste transaccional conjunto 015–020:
 - Toda a transacção foi revertida com ROLLBACK.
 
 A interface agora inclui um centro de notificações interno e uma feed no portal do cliente, com marcação individual de leitura. O motor continua fechado até às migrações, configuração de segredo, agendamento e validação operacional.
+
+
+Teste de segurança das notificações: o destinatário consultou a sua notificação; outro utilizador não obteve qualquer linha; o destinatário conseguiu actualizar apenas read_at; a tentativa de alterar o título foi bloqueada por privilégio de coluna. A transacção de teste foi revertida.
