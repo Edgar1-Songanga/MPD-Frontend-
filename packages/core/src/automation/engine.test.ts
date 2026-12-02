@@ -134,6 +134,26 @@ describe('AutomationEngine', () => {
     expect(result.nextAttemptAt?.toISOString()).toBe('2026-12-02T10:00:00.100Z')
   })
 
+  it('does not convert persistence failures into handler retries', async () => {
+    const handler = vi.fn(async () => ({ accepted: true }))
+    const repo = repository({
+      recordAttempt: vi.fn()
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('database unavailable')),
+    })
+    const engine = new AutomationEngine(repo, new Map([[definition.id, handler]]))
+
+    await expect(engine.execute(record, definition)).rejects.toThrow('database unavailable')
+    expect(handler).toHaveBeenCalledOnce()
+    expect(repo.updateStatus).not.toHaveBeenCalledWith(
+      record.tenantId,
+      record.executionId,
+      'RETRY_SCHEDULED',
+      expect.any(Date),
+      expect.anything()
+    )
+  })
+
   it('fails closed when no handler is registered', async () => {
     const repo = repository()
     const engine = new AutomationEngine(repo, new Map())
