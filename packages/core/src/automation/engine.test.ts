@@ -33,6 +33,7 @@ const record: AutomationExecutionRecord = {
   ...request,
   executionId: 'execution-1',
   status: 'QUEUED',
+  approvalRequired: false,
   attempt: 0,
   createdAt: new Date('2026-12-02T10:00:00.000Z'),
   updatedAt: new Date('2026-12-02T10:00:00.000Z'),
@@ -45,6 +46,7 @@ function repository(overrides: Partial<AutomationEngineRepository> = {}) {
     updateStatus: vi.fn(async () => undefined),
     createApproval: vi.fn(async () => undefined),
     recordAttempt: vi.fn(async () => undefined),
+    isApprovalApproved: vi.fn(async () => false),
   }
   return { ...base, ...overrides }
 }
@@ -63,11 +65,21 @@ describe('AutomationEngine', () => {
 
     expect(result.record.status).toBe('WAITING_APPROVAL')
     expect(repo.createApproval).toHaveBeenCalledOnce()
+    expect(repo.createApproval).toHaveBeenCalledWith(expect.objectContaining({ requestedApprover: null }))
     expect(repo.updateStatus).toHaveBeenCalledWith(
       request.tenantId,
       record.executionId,
       'WAITING_APPROVAL',
       expect.any(Date)
+    )
+  })
+
+  it('refuses to execute an approval-gated record without an approval decision', async () => {
+    const repo = repository()
+    const engine = new AutomationEngine(repo, new Map([[definition.id, async () => ({ accepted: true })]]))
+
+    await expect(engine.execute({ ...record, approvalRequired: true }, definition)).rejects.toThrow(
+      'Automation approval has not been granted'
     )
   })
 
