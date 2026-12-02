@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getPlatformAdminContext } from '@/lib/platform/auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { RequestStatusControl } from '@/components/client/request-status-control'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,11 +22,13 @@ export default async function ClientServiceRequestsPage() {
 
   const service = createServiceClient() as any
   let clientIds: string[] | null = null
+  let assignmentByClient = new Map<string, string>()
+  const canManageAll = context.permissions.has('clients.manage')
 
-  if (!context.permissions.has('clients.manage')) {
+  if (!canManageAll) {
     const { data: assignments, error: assignmentError } = await service
       .from('client_operator_assignments')
-      .select('client_id')
+      .select('client_id, access_level')
       .eq('operator_user_id', context.user.id)
       .eq('status', 'active')
 
@@ -34,6 +37,7 @@ export default async function ClientServiceRequestsPage() {
     }
 
     clientIds = (assignments ?? []).map((item: { client_id: string }) => item.client_id)
+    assignmentByClient = new Map((assignments ?? []).map((item: { client_id: string; access_level: string }) => [item.client_id, item.access_level]))
     if (clientIds && clientIds.length === 0) {
       return (
         <section className="space-y-3">
@@ -88,9 +92,17 @@ export default async function ClientServiceRequestsPage() {
                   <p className="mt-1 text-xs text-slate-500">{organizationNames.get(item.client_id) ?? 'Cliente'} · {item.request_type}</p>
                   <p className="mt-1 text-xs text-slate-500">Recebido: {new Date(item.created_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Luanda' })}</p>
                 </div>
-                <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
-                  {statusLabels[item.status] ?? item.status}
-                </span>
+                <div className="flex flex-col items-end gap-2">
+                  <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
+                    {statusLabels[item.status] ?? item.status}
+                  </span>
+                  <RequestStatusControl
+                    requestId={item.id}
+                    status={item.status}
+                    canOperate={canManageAll || ['operate', 'approve'].includes(assignmentByClient.get(item.client_id) ?? '')}
+                    canApprove={canManageAll || assignmentByClient.get(item.client_id) === 'approve'}
+                  />
+                </div>
               </li>
             ))}
           </ul>
