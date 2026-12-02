@@ -14,8 +14,6 @@ type ClaimedExecution = {
   client_id: string
   automation_id: string
   automation_version: number
-  attempt: number
-  max_attempts: number
 }
 
 function hasValidBearerToken(header: string | null, expected: string): boolean {
@@ -327,7 +325,7 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: 'Unable to claim automation executions' }, { status: 503 })
 
   const claimed = (data ?? []) as ClaimedExecution[]
-  const summary = { claimed: claimed.length, succeeded: 0, retried: 0, failed: 0, skipped: 0 }
+  const summary = { claimed: claimed.length, succeeded: 0, retried: 0, failed: 0, skipped: 0, stateUpdateErrors: 0 }
   const repository = createSupabaseAutomationRepository()
 
   for (const item of claimed) {
@@ -413,24 +411,29 @@ export async function POST(request: Request) {
       else if (result.status === 'FAILED') summary.failed += 1
       else summary.skipped += 1
     } catch {
-      const nextAttempt = Math.max(0, Number(item.attempt) || 0) + 1
-      const maxAttempts = Math.max(1, Number(item.max_attempts) || 1)
-      const exhausted = nextAttempt >= maxAttempts
-      const now = new Date()
-      const delayMs = Math.min(60 * 60 * 1000, 30_000 * 2 ** Math.min(nextAttempt - 1, 7))
+      const { data: failureData, error: failureError } = await client.rpc(
+        'record_automation_worker_failure',
+        {
+          p_execution_id: item.id,
+          p_client_id: item.client_id,
+          p_failure_code: 'WORKER_INTERNAL_ERROR',
+        }
+      )
 
-      await client.from('automation_executions').update({
-        status: exhausted ? 'failed' : 'retry_scheduled',
-        attempt: nextAttempt,
-        next_attempt_at: exhausted ? null : new Date(now.getTime() + delayMs).toISOString(),
-        failure_code: 'WORKER_INTERNAL_ERROR',
-        locked_at: null,
-        completed_at: exhausted ? now.toISOString() : null,
-        updated_at: now.toISOString(),
-      }).eq('id', item.id).eq('client_id', item.client_id)
+      if (failureError || !isRecord(failureData)) {
+        summary.stateUpdateErrors += 1
+        continue
+      }
 
-      if (exhausted) summary.failed += 1
-      else summary.retried += 1
+      if (failureData.updated !== true) {
+        summary.skipped += 1
+      } else if (failureData.status === 'failed') {
+        summary.failed += 1
+      } else if (failureData.status === 'retry_scheduled') {
+        summary.retried += 1
+      } else {
+        summary.stateUpdateErrors += 1
+      }
     }
   }
 
