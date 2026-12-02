@@ -19,6 +19,7 @@ declare
   v_max_delay_ms bigint;
   v_delay_ms bigint;
   v_exhausted boolean;
+  v_retryable boolean;
   v_now timestamptz := now();
 begin
   if p_execution_id is null or p_client_id is null then
@@ -55,7 +56,13 @@ begin
 
   v_next_attempt := v_execution.attempt + 1;
   v_max_attempts := v_execution.max_attempts;
-  v_exhausted := v_next_attempt >= v_max_attempts;
+  -- Invalid or disallowed definitions are permanent failures; infrastructure
+  -- and worker-boundary failures remain retryable up to the configured ceiling.
+  v_retryable := p_failure_code not in (
+    'AUTOMATION_NOT_ALLOWLISTED',
+    'AUTOMATION_DEFINITION_INVALID'
+  );
+  v_exhausted := (not v_retryable) or v_next_attempt >= v_max_attempts;
 
   v_initial_delay_ms := case
     when coalesce(v_execution.retry_policy ->> 'initialDelayMs', '') ~ '^[0-9]{1,10}$'
