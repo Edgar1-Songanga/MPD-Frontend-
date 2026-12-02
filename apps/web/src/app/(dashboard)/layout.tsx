@@ -82,6 +82,11 @@ export default async function DashboardLayout({
               <Link href="/platform/operations" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
                 Controlo operacional
               </Link>
+              {context.permissions.has('automation.read') && (
+                <Link href="/platform/automation" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+                  Automação
+                </Link>
+              )}
             </>
           )}
         </nav>
