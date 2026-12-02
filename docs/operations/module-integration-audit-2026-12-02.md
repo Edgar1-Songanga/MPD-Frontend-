@@ -420,3 +420,14 @@ A interface de conversa foi preparada no workspace do cliente e só aparece a ut
 ### Agendamento e deployment
 
 Foi inspeccionado o contexto das duas contas Vercel ligadas. Nenhum projecto Vercel está actualmente ligado ao repositório corporativo `MPD-Frontend-`. Por isso, não foi criado `vercel.json` de cron nem configurado um agendador por suposição: primeiro é necessário ligar o repositório ao projecto Vercel correcto, confirmar a raiz de aplicação (`apps/web`) e verificar as variáveis server-side. Os endpoints do worker aceitam invocação autenticada, mas não há execução agendada efectiva enquanto o projecto, `CRON_SECRET`/`AUTOMATION_WORKER_SECRET` e o controlo operacional não estiverem configurados.
+
+
+### Correcção de tipos e validação contínua
+
+A compilação da página de monitorização da automação identificou dois problemas TypeScript na construção da lista de clientes atribuídos (`unknown[]` e possível `null`). A origem foi corrigida com tipagem explícita dos registos e da lista de IDs; a página continua a devolver estado vazio quando não há atribuições. O workflow completo voltou a passar nos runs 414, 415, 416 e 417, incluindo o build do workspace.
+
+### Assistente interno — configuração explícita
+
+A página de assistente por cliente e a rota server-side estão implementadas, mas a funcionalidade permanece bloqueada pelo controlo `ai_assistant` (desactivado). O cliente agora exige configuração explícita de `AI_CORE_SPACE`, `AI_CONTEXT_ISSUER` e `AI_CONTEXT_AUDIENCE`; não assume silenciosamente espaço/emissor. As variáveis server-only estão documentadas no `.env.example`. O AI Core inspeccionado reconhece os espaços `zion` e `marka`, mas ainda não foi confirmado um espaço `magestade` nem a allowlist `magestade-api`. A documentação `docs/architecture/internal-integration-contract.md` define o provisionamento externo necessário. Não foram configurados segredos, não foi feito pedido ao serviço remoto e não foi activado o controlo.
+
+**Estado da integração:** interface e fronteira server-side preparadas; ligação remota ainda não validada; sem dados enviados ao AI Core; sem activação em produção.
