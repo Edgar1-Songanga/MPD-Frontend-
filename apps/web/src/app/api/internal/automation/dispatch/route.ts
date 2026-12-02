@@ -50,7 +50,7 @@ function parsePayload(value: unknown): AutomationRequestedPayload | null {
     !/^[a-z][a-z0-9_.-]{2,119}$/.test(automationId) ||
     !Number.isInteger(automationVersion) ||
     Number(automationVersion) < 1 ||
-    !['EVENT', 'SCHEDULE', 'MANUAL', 'WEBHOOK'].includes(String(triggerType)) ||
+    triggerType !== 'EVENT' ||
     !isRecord(input)
   ) {
     return null
