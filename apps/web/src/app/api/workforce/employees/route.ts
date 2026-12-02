@@ -1,21 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { requireClientOperatorAccess, ClientOperatorAuthorizationError } from '@/lib/client/operators'
+import {
+  requireClientOperatorAccess,
+  ClientOperatorAuthorizationError,
+  assertClientOperationEnabled,
+  ClientOperationUnavailableError,
+} from '@/lib/client/operators'
 import { assertSameOrigin } from '@/lib/platform/csrf'
-import { assertPlatformOperation, PlatformOperationUnavailableError } from '@/lib/platform/operations'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/\nconst uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
 function errorResponse(error: unknown) {
   if (error instanceof ClientOperatorAuthorizationError) {
     return NextResponse.json({ error: error.message }, { status: error.status })
   }
-  if (error instanceof PlatformOperationUnavailableError) {
+  if (error instanceof ClientOperationUnavailableError) {
     return NextResponse.json({ error: error.message }, { status: 503 })
   }
   return NextResponse.json({ error: 'Workforce operation is unavailable' }, { status: 503 })
@@ -29,7 +33,7 @@ export async function GET(request: NextRequest) {
     }
 
     await requireClientOperatorAccess(clientId, 'read')
-    await assertPlatformOperation('workforce', 'read')
+    await assertClientOperationEnabled('workforce', 'read')
 
     const supabase = await createClient() as unknown as SupabaseClient<any>
     const { data, error } = await supabase
@@ -71,7 +75,7 @@ export async function POST(request: NextRequest) {
       typeof employeeNumber !== 'string' || employeeNumber.trim().length < 2 || employeeNumber.length > 40 ||
       typeof firstName !== 'string' || firstName.trim().length < 1 || firstName.length > 100 ||
       typeof lastName !== 'string' || lastName.trim().length < 1 || lastName.length > 100 ||
-      (workEmail !== null && (typeof workEmail !== 'string' || workEmail.length > 254)) ||
+      (workEmail !== null && (typeof workEmail !== 'string' || workEmail.length > 254 || (workEmail.trim() !== '' && !emailPattern.test(workEmail.trim())))) ||
       (phone !== null && (typeof phone !== 'string' || phone.length > 40)) ||
       typeof department !== 'string' || department.trim().length < 1 || department.length > 120 ||
       typeof jobTitle !== 'string' || jobTitle.trim().length < 1 || jobTitle.length > 120 ||
@@ -83,7 +87,7 @@ export async function POST(request: NextRequest) {
     }
 
     const operator = await requireClientOperatorAccess(clientId, 'operate')
-    await assertPlatformOperation('workforce', 'write')
+    await assertClientOperationEnabled('workforce', 'write')
 
     const supabase = await createClient() as unknown as SupabaseClient<any>
     const { data, error } = await supabase
