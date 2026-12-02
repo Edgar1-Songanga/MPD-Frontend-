@@ -398,3 +398,10 @@ Foi criada a página de consulta `/platform/automation`, visível apenas a quem 
 As páginas de Academy e Payroll passaram a usar o fuso horário guardado no workspace do cliente, com fallback seguro para UTC se o valor configurado não for reconhecido. O formulário de Academy converte a hora local do cliente para UTC antes de enviar; o endpoint aceita apenas timestamps UTC ISO-8601 estritos e rejeita horas locais inexistentes em transições de horário de Verão. Isto evita que o fuso horário do dispositivo do operador altere silenciosamente o horário contratado da formação. A validação de conversão foi verificada para Africa/Luanda, America/New_York e uma hora inexistente na mudança de horário de Verão.
 
 CI: o workflow do commit cf74162a7a847db614568b304266944759133f21 terminou com sucesso (run 379), incluindo build dos pacotes, build Next.js e testes unitários.
+
+
+### Integração interna — contrato preparado
+
+Foi criado o pacote `@magestade/domains-integrations` com tipos de conector, escopo interno/cliente, capacidades, contexto multi-tenant, correlation ID, idempotency key, referência opaca de segredo, health check, execução e registry com validação de chaves/capacidades. Foram incluídos testes de registo, resolução, rejeição de duplicados e cópia defensiva.
+
+A integração concreta de Marka Zion não foi simulada: o repositório não contém especificação de API, URL por ambiente, autenticação, schemas nem contrato de eventos. O contrato e a lista exacta de dados necessários estão em `docs/architecture/internal-integration-contract.md`. A integração só poderá ser activada depois de recebermos a especificação oficial e validar o adaptador em sandbox.
