@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { assertSameOrigin } from '@/lib/platform/csrf'
 import {
   assertClientPortalEnabled,
   getClientMembershipContext,
@@ -38,7 +39,13 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  try {
+    assertSameOrigin(request)
+  } catch {
+    return NextResponse.json({ error: 'A same-origin request is required' }, { status: 403 })
+  }
+
   let body: unknown
   try {
     body = await request.json()
