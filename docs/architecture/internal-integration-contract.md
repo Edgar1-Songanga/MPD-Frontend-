@@ -35,7 +35,7 @@ Antes de permitir tráfego, a configuração do AI Core terá de:
 5. Configurar políticas e instruções específicas do espaço Magestade. Na primeira fase, não disponibilizar ferramentas de escrita nem acções sensíveis.
 6. Configurar o URL base e, se o deployment estiver protegido, o bypass de servidor em variáveis de ambiente server-side.
 
-A configuração efectiva do deployment AI Core e a saúde do endpoint ainda não foram verificadas. O código da integração corporativa não deve ser considerado operacional até a configuração do espaço/emissor ser aplicada e um teste autenticado de ponta a ponta passar.
+A configuração efectiva do deployment AI Core e a saúde do endpoint ainda não foram verificadas. O código lê `AI_CORE_SPACE`, `AI_CONTEXT_ISSUER` e `AI_CONTEXT_AUDIENCE` exclusivamente do ambiente do servidor; não contém defaults que possam mascarar uma configuração incompleta. O código da integração corporativa não deve ser considerado operacional até a configuração do espaço/emissor ser aplicada e um teste autenticado de ponta a ponta passar.
 
 ## Regras de segurança e operação
 
