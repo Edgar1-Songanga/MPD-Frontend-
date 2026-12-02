@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getPlatformAdminContext } from '@/lib/platform/auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { AutomationApprovalControl } from '@/components/automation/automation-approval-control'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +18,31 @@ export default async function PlatformAutomationPage() {
   if (!context.permissions.has('automation.read')) redirect('/unauthorized')
 
   const service = createServiceClient() as any
+  const canSeeAllClients = context.permissions.has('clients.manage')
+  let scopedClientIds: string[] | null = null
+  const approvalLevels = new Map<string, string>()
+
+  if (!canSeeAllClients) {
+    const { data: assignments, error: assignmentError } = await service
+      .from('client_operator_assignments')
+      .select('client_id, access_level')
+      .eq('operator_user_id', context.user.id)
+      .eq('status', 'active')
+    if (assignmentError) {
+      return <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não foi possível carregar as atribuições operacionais.</p>
+    }
+    scopedClientIds = [...new Set((assignments ?? []).map((item: any) => item.client_id))]
+    for (const assignment of assignments ?? []) approvalLevels.set(assignment.client_id, assignment.access_level)
+    if (scopedClientIds.length === 0) {
+      return (
+        <section className="mx-auto max-w-6xl space-y-4">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Automação</h1>
+          <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Não existem workspaces atribuídos à tua conta.</p>
+        </section>
+      )
+    }
+  }
+
   const [
     { data: control },
     ...executionCounts
@@ -25,8 +51,11 @@ export default async function PlatformAutomationPage() {
       .select('operational_state, implementation_state, maintenance_message')
       .eq('operation_key','automation_engine')
       .maybeSingle(),
-    ...executionStatuses.map((status) => service.from('automation_executions')
-      .select('id',{count:'exact',head:true}).eq('status',status)),
+    ...executionStatuses.map((status) => {
+      let query = service.from('automation_executions').select('id',{count:'exact',head:true}).eq('status',status)
+      if (scopedClientIds) query = query.in('client_id', scopedClientIds)
+      return query
+    }),
   ])
 
   const executionReady = executionCounts.every((result: any) => !result.error)
@@ -47,23 +76,45 @@ export default async function PlatformAutomationPage() {
 
   const [
     ...outboxCounts
-  ] = await Promise.all(outboxStatuses.map((status) => service.from('automation_outbox')
-    .select('id',{count:'exact',head:true}).eq('status',status)))
+  ] = await Promise.all(outboxStatuses.map((status) => {
+    let query = service.from('automation_outbox').select('id',{count:'exact',head:true}).eq('status',status)
+    if (scopedClientIds) query = query.in('client_id', scopedClientIds)
+    return query
+  }))
 
-  const [{ data: recentExecutions, error: recentError }, { data: deadLetters, error: deadError }, { count: pendingApprovals, error: approvalError }, { count: enabledDefinitions, error: definitionError }] = await Promise.all([
-    service.from('automation_executions')
-      .select('id, automation_id, automation_version, client_id, status, attempt, max_attempts, failure_code, next_attempt_at, created_at, updated_at')
-      .order('created_at',{ascending:false}).limit(25),
-    service.from('automation_outbox')
-      .select('id, client_id, event_type, aggregate_type, aggregate_id, attempts, last_error_code, created_at')
-      .eq('status','dead_letter').order('created_at',{ascending:false}).limit(20),
-    service.from('automation_approvals')
-      .select('id',{count:'exact',head:true}).eq('decision','pending'),
-    service.from('automation_definitions')
-      .select('automation_id',{count:'exact',head:true}).eq('is_enabled',true),
+  let recentQuery = service.from('automation_executions')
+    .select('id, automation_id, automation_version, client_id, status, attempt, max_attempts, failure_code, next_attempt_at, created_at, updated_at, requested_by')
+    .order('created_at',{ascending:false}).limit(25)
+  let deadQuery = service.from('automation_outbox')
+    .select('id, client_id, event_type, aggregate_type, aggregate_id, attempts, last_error_code, created_at')
+    .eq('status','dead_letter').order('created_at',{ascending:false}).limit(20)
+  let approvalCountQuery = service.from('automation_approvals')
+    .select('id',{count:'exact',head:true}).eq('decision','pending')
+  let approvalRowsQuery = service.from('automation_approvals')
+    .select('id, execution_id, client_id, requested_approver, reason, created_at')
+    .eq('decision','pending').order('created_at',{ascending:true}).limit(50)
+  if (scopedClientIds) {
+    recentQuery = recentQuery.in('client_id', scopedClientIds)
+    deadQuery = deadQuery.in('client_id', scopedClientIds)
+    approvalCountQuery = approvalCountQuery.in('client_id', scopedClientIds)
+    approvalRowsQuery = approvalRowsQuery.in('client_id', scopedClientIds)
+  }
+
+  const [{ data: recentExecutions, error: recentError }, { data: deadLetters, error: deadError }, { count: pendingApprovals, error: approvalError }, { data: approvalRows, error: approvalRowsError }, { count: enabledDefinitions, error: definitionError }] = await Promise.all([
+    recentQuery,
+    deadQuery,
+    approvalCountQuery,
+    approvalRowsQuery,
+    service.from('automation_definitions').select('automation_id',{count:'exact',head:true}).eq('is_enabled',true),
   ])
 
-  const dataUnavailable = recentError || deadError || approvalError || definitionError || outboxCounts.some((item: any) => item.error)
+  const approvalExecutionIds = (approvalRows ?? []).map((item: any) => item.execution_id)
+  const { data: approvalExecutions, error: approvalExecutionError } = approvalExecutionIds.length
+    ? await service.from('automation_executions').select('id, automation_id, requested_by, status').in('id', approvalExecutionIds)
+    : { data: [], error: null }
+  const approvalExecutionById = new Map((approvalExecutions ?? []).map((item: any) => [item.id, item]))
+
+  const dataUnavailable = recentError || deadError || approvalError || approvalRowsError || approvalExecutionError || definitionError || outboxCounts.some((item: any) => item.error)
   if (dataUnavailable) {
     return (
       <section className="mx-auto max-w-6xl space-y-4">
@@ -88,7 +139,7 @@ export default async function PlatformAutomationPage() {
         <div>
           <p className="text-sm font-medium text-slate-500">Operações</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Automação</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Monitorização de eventos, execuções, aprovações e falhas. Esta área é de consulta; não permite activar fluxos nem executar novamente tarefas.</p>
+          <p className="mt-2 max-w-3xl text-sm text-slate-600">Monitorização de eventos, execuções, aprovações e falhas. As aprovações atribuídas podem ser decididas; a activação de fluxos e o reprocessamento continuam reservados.</p>
         </div>
         <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
           {control.operational_state === 'enabled' && control.implementation_state === 'available' ? 'Execução autorizada' : 'Execução bloqueada'}
@@ -128,6 +179,39 @@ export default async function PlatformAutomationPage() {
           </dl>
         </section>
       </div>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 px-5 py-4">
+          <h2 className="font-semibold text-slate-950">Aprovações pendentes</h2>
+          <p className="mt-1 text-xs text-slate-500">A decisão fica auditada e só é permitida a um aprovador atribuído ou gestor autorizado. O próprio solicitante não pode aprovar.</p>
+        </div>
+        {(approvalRows ?? []).length === 0 ? (
+          <p className="p-5 text-sm text-slate-500">Não existem aprovações pendentes nos workspaces visíveis.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {(approvalRows ?? []).map((item: any) => {
+              const execution: any = approvalExecutionById.get(item.execution_id)
+              const isAssignedApprover = item.requested_approver === null || item.requested_approver === context.user.id
+              const canApprove = context.permissions.has('automation.approve') &&
+                (canSeeAllClients || approvalLevels.get(item.client_id) === 'approve') &&
+                (canSeeAllClients || isAssignedApprover) &&
+                execution?.requested_by !== context.user.id
+              return (
+                <li key={item.id} className="flex flex-wrap items-start justify-between gap-4 p-5">
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-semibold text-slate-900">{execution?.automation_id ?? 'Automação'}</p>
+                    <p className="text-xs text-slate-500">Cliente {item.client_id.slice(0,8)}… · {new Date(item.created_at).toLocaleString('pt-AO',{timeZone:'Africa/Luanda'})}</p>
+                    <p className="text-sm text-slate-700">{item.reason}</p>
+                    {execution?.requested_by === context.user.id && <p className="text-xs text-amber-700">Não podes aprovar uma execução solicitada pela tua própria conta.</p>}
+                    {!canApprove && execution?.requested_by !== context.user.id && <p className="text-xs text-slate-500">A decisão exige o aprovador atribuído a este cliente.</p>}
+                  </div>
+                  {canApprove && <AutomationApprovalControl approvalId={item.id} />}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-4">
