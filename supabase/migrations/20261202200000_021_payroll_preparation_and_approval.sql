@@ -49,7 +49,7 @@ begin
     new.status is distinct from old.status
     or new.approved_by is distinct from old.approved_by
     or new.approved_at is distinct from old.approved_at
-  ) and current_setting('app.payroll_transition', true) is distinct from 'on' then
+  ) and current_setting('role', true) is distinct from 'service_role' then
     raise exception 'Payroll status and approval fields can only be changed by the transition function'
       using errcode = '42501';
   end if;
@@ -68,6 +68,10 @@ begin
 end;
 $function$;
 revoke all on function private.guard_client_payroll_period_mutation() from public, anon, authenticated;
+
+-- Authenticated operators may create periods, but may not directly mutate
+-- periods after creation. Status/approval transitions are service-role RPC only.
+revoke update on public.client_payroll_periods from authenticated;
 
 create trigger client_payroll_period_guard_before_change
 before insert or update on public.client_payroll_periods
@@ -203,8 +207,6 @@ begin
     raise exception 'Payroll status transition is not permitted' using errcode = '42501';
   end if;
 
-  perform pg_catalog.set_config('app.payroll_transition', 'on', true);
-
   update public.client_payroll_periods
   set status = p_next_status,
       approved_by = case when p_next_status = 'approved' then p_actor_user_id else null end,
@@ -213,8 +215,6 @@ begin
       updated_at = now()
   where id = p_period_id
   returning * into v_period;
-
-  perform pg_catalog.set_config('app.payroll_transition', 'off', true);
 
   insert into public.client_audit_logs (
     client_id, actor_user_id, action, resource_type, resource_id,
