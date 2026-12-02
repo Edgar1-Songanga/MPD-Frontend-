@@ -82,7 +82,7 @@ function parsePayload(value: unknown): AutomationRequestedPayload | null {
 }
 
 export async function POST(request: Request) {
-  const workerSecret = process.env.AUTOMATION_WORKER_SECRET
+  const workerSecret = process.env.AUTOMATION_WORKER_SECRET ?? process.env.CRON_SECRET
   if (!workerSecret) {
     return NextResponse.json({ error: 'Automation worker is not configured' }, { status: 503 })
   }
