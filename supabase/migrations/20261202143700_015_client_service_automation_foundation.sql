@@ -396,7 +396,9 @@ alter table public.automation_outbox enable row level security;
 
 revoke all on public.automation_definitions, public.automation_executions,
   public.automation_execution_attempts, public.automation_approvals,
-  public.automation_outbox from anon, authenticated;\nrevoke all on public.client_audit_logs, public.client_deliverables from anon;\ngrant all on public.client_audit_logs, public.client_deliverables to service_role;
+  public.automation_outbox from anon, authenticated;
+revoke all on public.client_audit_logs, public.client_deliverables from anon;
+grant all on public.client_audit_logs, public.client_deliverables to service_role;
 
 grant all on public.automation_definitions, public.automation_executions,
   public.automation_execution_attempts, public.automation_approvals,
