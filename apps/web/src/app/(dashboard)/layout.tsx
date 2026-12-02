@@ -36,6 +36,9 @@ export default async function DashboardLayout({
           <Link href="/" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
             Visão geral
           </Link>
+          <Link href="/notifications" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+            Notificações
+          </Link>
           {context.permissions.has('platform.company.read') && (
             <Link href="/platform/company" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
               Configuração institucional
