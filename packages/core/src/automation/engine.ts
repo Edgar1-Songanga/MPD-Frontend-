@@ -177,8 +177,9 @@ export class AutomationEngine {
       startedAt,
     })
 
+    let result: Record<string, unknown>
     try {
-      const result = await handler({
+      result = await handler({
         executionId: record.executionId,
         tenantId: record.tenantId,
         correlationId: record.correlationId,
@@ -186,25 +187,6 @@ export class AutomationEngine {
         attempt,
         input: record.input,
       })
-      const finishedAt = this.now()
-      const durationMs = Math.max(0, finishedAt.getTime() - startedAt.getTime())
-
-      await this.repository.recordAttempt({
-        executionId: record.executionId,
-        attemptNumber: attempt,
-        status: 'succeeded',
-        startedAt,
-        finishedAt,
-        durationMs,
-      })
-      await this.repository.updateStatus(
-        record.tenantId,
-        record.executionId,
-        'SUCCEEDED',
-        finishedAt,
-        { attempt, result, completedAt: finishedAt }
-      )
-      return { ...record, status: 'SUCCEEDED', attempt, updatedAt: finishedAt }
     } catch {
       const failedAt = this.now()
       const durationMs = Math.max(0, failedAt.getTime() - startedAt.getTime())
@@ -255,5 +237,25 @@ export class AutomationEngine {
         updatedAt: failedAt,
       }
     }
+
+    // Persistence failures must escape to the worker; they are not handler failures.
+    const finishedAt = this.now()
+    const durationMs = Math.max(0, finishedAt.getTime() - startedAt.getTime())
+    await this.repository.recordAttempt({
+      executionId: record.executionId,
+      attemptNumber: attempt,
+      status: 'succeeded',
+      startedAt,
+      finishedAt,
+      durationMs,
+    })
+    await this.repository.updateStatus(
+      record.tenantId,
+      record.executionId,
+      'SUCCEEDED',
+      finishedAt,
+      { attempt, result, completedAt: finishedAt }
+    )
+    return { ...record, status: 'SUCCEEDED', attempt, updatedAt: finishedAt }
   }
 }
