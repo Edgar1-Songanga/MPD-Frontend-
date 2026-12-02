@@ -250,6 +250,33 @@ create index automation_outbox_dispatch_idx
   on public.automation_outbox(status, available_at, created_at)
   where status in ('pending','retry','processing');
 
+create or replace function private.validate_client_service_request_type()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_service_key text;
+begin
+  select cs.service_key into v_service_key
+  from public.contract_services cs
+  where cs.id = new.contract_service_id;
+
+  if v_service_key is null or split_part(new.request_type, '.', 1) <> v_service_key then
+    raise exception 'Request type does not match the contracted service'
+      using errcode = '22023';
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.validate_client_service_request_type() from public, anon, authenticated;
+
+create trigger client_service_request_validate_type
+before insert on public.client_service_requests
+for each row execute function private.validate_client_service_request_type();
+
 create or replace function private.audit_client_service_request_created()
 returns trigger
 language plpgsql
