@@ -308,3 +308,21 @@ Os endpoints de dispatch e execução também aceitam GET autenticado, compatív
 A página operacional agora permite alterar o estado do colaborador com base numa matriz explícita: draft → active; active → on_leave/suspended/terminated; on_leave → active/suspended/terminated; suspended → active/terminated; terminated é final. Isto fecha o bloqueio em que os registos eram criados como draft, mas não existia controlo visual para os activar e, consequentemente, habilitar a assiduidade.
 
 Teste transaccional: operador atribuído criou colaborador em draft; o registo de assiduidade foi bloqueado; após activar o colaborador, a assiduidade foi aceite; em estado on_leave, uma marcação present foi bloqueada e leave foi aceite; membro viewer não consultou nem inseriu registos Workforce. Foram gerados cinco registos de auditoria. Tudo foi revertido.
+
+
+### Payroll — preparação e aprovação com separação de funções
+
+A migração 021 prepara aprovação dual-control para períodos de Payroll. O operador pode criar o período, adicionar rubricas e submetê-lo a revisão. A aprovação exige um segundo operador com nível approve ou gestor global; o criador do período não pode aprovar o próprio trabalho. Depois de aprovado, o período e as rubricas ficam bloqueados para edição directa.
+
+As APIs validam cliente, atribuição, estado do período, moeda e campos. Os montantes são recebidos e persistidos como strings de inteiros em unidades monetárias mínimas, evitando perda de precisão JavaScript/IEEE-754. A base de dados impede criação directa de períodos já aprovados, alterações directas ao estado/autor de aprovação e inserção/edição de rubricas depois da saída do estado draft. Os campos created_by e updated_by são derivados da sessão autenticada quando a operação vem de um utilizador.
+
+Teste transaccional:
+- Operador criou período e rubrica com montante de 18 dígitos sem perda de precisão.
+- Tentativa de criar período já aprovado foi bloqueada.
+- Criador enviou para revisão, mas não conseguiu aprovar o próprio período.
+- Aprovador distinto aprovou.
+- Actualização directa de estado e nova rubrica após aprovação foram bloqueadas.
+- O actor de criação foi derivado da sessão, ignorando o valor falsificado enviado no insert.
+- Tudo foi revertido com ROLLBACK.
+
+Limites deliberados: esta versão prepara e aprova dados; não calcula salário líquido, impostos, contribuições legais, retenções ou pagamentos. O processamento depende de regras validadas para cada jurisdição e integração bancária/financeira. O controlo Payroll permanece desactivado.
