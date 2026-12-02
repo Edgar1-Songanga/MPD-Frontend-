@@ -122,3 +122,124 @@ export async function POST(request: NextRequest) {
     return errorResponse(error)
   }
 }
+
+export async function PATCH(request: NextRequest) {
+  try {
+    assertSameOrigin(request)
+    const body: unknown = await request.json()
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid employee update payload' }, { status: 400 })
+    }
+
+    const input = body as Record<string, unknown>
+    const clientId = input.clientId
+    const employeeId = input.employeeId
+    if (
+      typeof clientId !== 'string' || !uuidPattern.test(clientId) ||
+      typeof employeeId !== 'string' || !uuidPattern.test(employeeId)
+    ) {
+      return NextResponse.json({ error: 'A valid clientId and employeeId are required' }, { status: 400 })
+    }
+
+    const update: Record<string, unknown> = {}
+    const stringFields = [
+      ['employeeNumber', 'employee_number', 2, 40],
+      ['firstName', 'first_name', 1, 100],
+      ['lastName', 'last_name', 1, 100],
+      ['department', 'department', 1, 120],
+      ['jobTitle', 'job_title', 1, 120],
+    ] as const
+
+    for (const [inputKey, column, min, max] of stringFields) {
+      if (input[inputKey] !== undefined) {
+        if (typeof input[inputKey] !== 'string' ||
+          (input[inputKey] as string).trim().length < min ||
+          (input[inputKey] as string).length > max
+        ) {
+          return NextResponse.json({ error: `Invalid ${inputKey}` }, { status: 400 })
+        }
+        update[column] = (input[inputKey] as string).trim()
+      }
+    }
+
+    if (input.workEmail !== undefined) {
+      if (input.workEmail !== null && (
+        typeof input.workEmail !== 'string' ||
+        input.workEmail.length > 254 ||
+        (input.workEmail.trim() !== '' && !emailPattern.test(input.workEmail.trim()))
+      )) {
+        return NextResponse.json({ error: 'Invalid workEmail' }, { status: 400 })
+      }
+      update.work_email = typeof input.workEmail === 'string' && input.workEmail.trim()
+        ? input.workEmail.trim()
+        : null
+    }
+
+    if (input.phone !== undefined) {
+      if (input.phone !== null && (typeof input.phone !== 'string' || input.phone.length > 40)) {
+        return NextResponse.json({ error: 'Invalid phone' }, { status: 400 })
+      }
+      update.phone = typeof input.phone === 'string' && input.phone.trim() ? input.phone.trim() : null
+    }
+
+    if (input.startDate !== undefined) {
+      if (typeof input.startDate !== 'string' || !datePattern.test(input.startDate) ||
+        Number.isNaN(Date.parse(input.startDate + 'T00:00:00.000Z')) ||
+        new Date(input.startDate + 'T00:00:00.000Z').toISOString().slice(0, 10) !== input.startDate
+      ) {
+        return NextResponse.json({ error: 'Invalid startDate' }, { status: 400 })
+      }
+      update.start_date = input.startDate
+    }
+
+    if (input.endDate !== undefined) {
+      if (input.endDate !== null && (
+        typeof input.endDate !== 'string' ||
+        !datePattern.test(input.endDate) ||
+        Number.isNaN(Date.parse(input.endDate + 'T00:00:00.000Z')) ||
+        new Date(input.endDate + 'T00:00:00.000Z').toISOString().slice(0, 10) !== input.endDate
+      )) {
+        return NextResponse.json({ error: 'Invalid endDate' }, { status: 400 })
+      }
+      update.end_date = input.endDate
+    }
+
+    const allowedEmploymentStatuses = ['draft', 'active', 'on_leave', 'suspended', 'terminated']
+    if (input.employmentStatus !== undefined) {
+      if (typeof input.employmentStatus !== 'string' || !allowedEmploymentStatuses.includes(input.employmentStatus)) {
+        return NextResponse.json({ error: 'Invalid employmentStatus' }, { status: 400 })
+      }
+      update.employment_status = input.employmentStatus
+    }
+
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json({ error: 'No employee fields were provided for update' }, { status: 400 })
+    }
+
+    const operator = await requireClientOperatorAccess(clientId, 'operate')
+    await assertClientOperationEnabled('workforce', 'write')
+
+    const supabase = await createClient() as unknown as SupabaseClient<any>
+    const { data, error } = await supabase
+      .from('client_employees')
+      .update({ ...update, updated_by: operator.user.id })
+      .eq('client_id', clientId)
+      .eq('id', employeeId)
+      .select('id, client_id, employee_number, first_name, last_name, employment_status, updated_at')
+      .maybeSingle()
+
+    if (error?.code === '23505') {
+      return NextResponse.json({ error: 'Employee number or work email already exists for this client' }, { status: 409 })
+    }
+    if (error?.code === '23514') {
+      return NextResponse.json({ error: 'Employee dates or status are inconsistent' }, { status: 422 })
+    }
+    if (error || !data) {
+      return NextResponse.json({ error: 'Employee record could not be updated' }, { status: error ? 422 : 404 })
+    }
+
+    return NextResponse.json({ employee: data })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
