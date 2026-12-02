@@ -127,7 +127,7 @@ export async function POST(request: Request) {
   }
 
   const events = (data ?? []) as OutboxEvent[]
-  const summary = { claimed: events.length, dispatched: 0, retried: 0, deadLettered: 0 }
+  const summary = { claimed: events.length, dispatched: 0, retried: 0, deadLettered: 0, stateUpdateErrors: 0 }
 
   for (const event of events) {
     try {
@@ -184,7 +184,9 @@ export async function POST(request: Request) {
         .eq('id', event.id)
 
       if (retryError) {
-        summary.deadLettered += 1
+        // The event remains recoverable through its processing lease; do not
+        // report it as dead-lettered unless that state was persisted.
+        summary.stateUpdateErrors += 1
       } else if (deadLetter) {
         summary.deadLettered += 1
       } else {
