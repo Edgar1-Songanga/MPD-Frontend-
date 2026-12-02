@@ -314,7 +314,7 @@ as $$
         else false
       end
   )
-$;
+$$;
 revoke all on function private.has_client_operator_access(uuid, text) from public, anon;
 grant execute on function private.has_client_operator_access(uuid, text) to authenticated;
 
@@ -444,8 +444,6 @@ revoke all on public.automation_definitions, public.automation_executions,
 grant all on public.automation_definitions, public.automation_executions,
   public.automation_execution_attempts, public.automation_approvals,
   public.automation_outbox to service_role;
-
-grant usage on schema private to service_role;
 
 grant usage on schema private to service_role;
 
