@@ -62,6 +62,7 @@ begin
     or p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
     or p_country_code is null or p_country_code !~ '^[A-Z]{2}$'
     or p_timezone is null or length(btrim(p_timezone)) not between 1 and 100
+    or not exists (select 1 from pg_catalog.pg_timezone_names where name = btrim(p_timezone))
     or p_contract_number is null or length(btrim(p_contract_number)) not between 2 and 100
     or (p_ends_at is not null and p_starts_at is not null and p_ends_at < p_starts_at)
   then
@@ -73,7 +74,7 @@ begin
   end if;
 
   if cardinality(p_service_keys) <> (
-    select count(distinct value) from unnest(p_service_keys) as value
+    select count(distinct requested.service_key) from unnest(p_service_keys) as requested(service_key)
   ) then
     raise exception 'Duplicate service keys are not allowed' using errcode = '22023';
   end if;
