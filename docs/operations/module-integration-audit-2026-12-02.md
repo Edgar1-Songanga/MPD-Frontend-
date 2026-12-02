@@ -151,3 +151,19 @@ Esta fundação não significa que os módulos de negócio estejam concluídos. 
 - Testes ponta a ponta em ambiente de desenvolvimento após aplicação controlada da migração.
 
 Nenhum destes serviços foi activado nem apresentado como operacional.
+
+
+### Evolução adicional do motor de automação
+
+- Foi acrescentado um repositório Supabase do lado do servidor para persistir execuções, tentativas, estados, resultados e verificações de aprovação.
+- Foi acrescentado um RPC transaccional que cria a execução e, quando exigido, o registo de aprovação na mesma transacção. A política REQUIRED não pode ser contornada por um pedido que indique approval_required=false.
+- Foi acrescentado um endpoint interno de dispatch protegido por segredo Bearer, com comparação em tempo constante, limite de lote, verificação do controlo operacional, validação de payload, idempotência através do RPC, retries e dead-letter.
+- O endpoint está protegido por configuração e controlo operacional: sem AUTOMATION_WORKER_SECRET e sem o controlo automation_engine em enabled/available, não executa.
+- Ainda não existe agendamento Vercel confirmado nem um worker de execução com handlers reais de domínio. O dispatch converte eventos outbox em execuções; não executa por si só Payroll, Workforce ou qualquer outro serviço.
+
+Teste transaccional adicional do RPC:
+- Primeira submissão: created=true.
+- Segunda submissão com a mesma chave: created=false.
+- Total persistido durante o teste: 1 execução e 1 aprovação pendente.
+- Estado inicial da execução: waiting_approval.
+- Toda a operação foi revertida com ROLLBACK.
