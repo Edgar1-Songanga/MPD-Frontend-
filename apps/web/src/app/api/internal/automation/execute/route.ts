@@ -155,7 +155,6 @@ const domainAggregates: Record<string, DomainAggregateSpec> = {
 }
 
 function shouldNotifyDomainEvent(
-  module: string,
   aggregateType: string,
   eventType: string,
   record: Record<string, unknown>
@@ -213,7 +212,7 @@ function createClientDomainNotificationHandler(
       .maybeSingle()
 
     if (recordError || !record) throw new Error('DOMAIN_EVENT_RECORD_NOT_FOUND')
-    if (!shouldNotifyDomainEvent(module, aggregateType, eventType, record as Record<string, unknown>)) {
+    if (!shouldNotifyDomainEvent(aggregateType, eventType, record as Record<string, unknown>)) {
       return { notificationsPrepared: 0, skipped: 'EVENT_STATE_NOT_RELEVANT' }
     }
 
