@@ -57,6 +57,40 @@ create index client_attendance_client_date_idx
 create index client_attendance_employee_date_idx
   on public.client_attendance_entries(employee_id, work_date desc);
 
+create or replace function private.validate_attendance_employee_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_employment_status text;
+begin
+  select e.employment_status into v_employment_status
+  from public.client_employees e
+  where e.client_id = new.client_id
+    and e.id = new.employee_id;
+
+  if v_employment_status is null or v_employment_status not in ('active','on_leave') then
+    raise exception 'Attendance can only be recorded for active or on-leave employees'
+      using errcode = '23514';
+  end if;
+
+  if v_employment_status = 'on_leave'
+     and new.attendance_status not in ('leave','holiday') then
+    raise exception 'On-leave employees cannot be marked present or remote'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.validate_attendance_employee_status() from public, anon, authenticated;
+
+create trigger client_attendance_validate_employee_status
+before insert or update on public.client_attendance_entries
+for each row execute function private.validate_attendance_employee_status();
+
 create or replace function private.refresh_client_attendance_correlation()
 returns trigger
 language plpgsql
