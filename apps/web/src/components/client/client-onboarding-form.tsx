@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 
 type ServiceOption = { service_key: string; display_name: string; availability: string }
 
@@ -17,7 +18,7 @@ export function ClientOnboardingForm({ services }: { services: ServiceOption[] }
     )
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving || serviceKeys.length === 0) return
     setSaving(true)
