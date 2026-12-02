@@ -252,3 +252,10 @@ Limite: a submissão e o acompanhamento do estado estão preparados no código, 
 ### Fila operacional de pedidos
 
 Foi criada uma fila interna de pedidos de serviço. Administradores com permissão global de gestão podem consultar a fila global; os restantes operadores só consultam pedidos dos clientes para os quais têm atribuição activa. A consulta usa o cliente de serviço no servidor e não expõe credenciais ao browser. A fila é de leitura nesta fase: a triagem e transições de estado serão implementadas através de operações auditadas, não por actualizações directas do browser.
+
+
+### Ciclo de vida dos pedidos e aprovação
+
+A migração 018 prepara transições de estado por função SECURITY DEFINER, com actor verificado como administrador activo, atribuição operacional activa, matriz de transições permitidas e aprovação separada. A transição de um pedido em estado awaiting_approval para execução exige operador com nível approve ou gestor global. Cada mudança de estado gera uma linha de auditoria com estado anterior, estado novo, actor e correlação; as notas operacionais não são copiadas para o log.
+
+A API interna exige sessão autenticada, origem same-origin, acesso ao cliente e nível operacional. A fila apresenta controlos apenas a operadores com nível operate/approve ou gestores globais. A migração foi executada apenas dentro de uma transacção de teste seguida de ROLLBACK: o operador fez triagem e solicitou aprovação; a tentativa de avançar sem nível approve foi bloqueada; o aprovador autorizado avançou o pedido; foram gerados três registos de auditoria de mudança de estado. Nenhuma migração foi aplicada à base activa.
