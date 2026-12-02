@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       typeof input.clientId !== 'string' || !uuidPattern.test(input.clientId) ||
       typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.length > 12000 ||
       (input.conversationId !== undefined &&
-        (typeof input.conversationId !== 'string' || input.conversationId.length > 128))
+        (typeof input.conversationId !== 'string' || !uuidPattern.test(input.conversationId)))
     ) {
       return NextResponse.json({ error: 'Client and prompt fields are invalid' }, { status: 400 })
     }
