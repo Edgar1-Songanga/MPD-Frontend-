@@ -103,9 +103,12 @@ begin
       new.updated_by := v_actor;
     end if;
 
-    if new.status <> 'invited' or new.progress_percent <> 0
-      or new.completed_at is not null or new.completed_by is not null
-    then
+    new.invited_at := coalesce(new.invited_at, now());
+    new.started_at := null;
+    new.completed_at := null;
+    new.completed_by := null;
+
+    if new.status <> 'invited' or new.progress_percent <> 0 then
       raise exception 'New training enrolments must start as invited'
         using errcode = '42501';
     end if;
@@ -159,6 +162,8 @@ begin
   if (
     new.status is distinct from old.status
     or new.progress_percent is distinct from old.progress_percent
+    or new.invited_at is distinct from old.invited_at
+    or new.started_at is distinct from old.started_at
     or new.completed_at is distinct from old.completed_at
     or new.completed_by is distinct from old.completed_by
   ) and current_setting('app.academy_enrollment_transition', true) is distinct from 'on' then
@@ -319,7 +324,9 @@ begin
     and coa.operator_user_id = p_actor_user_id
     and coa.status = 'active';
 
-  if not v_is_global_manager and v_assignment_level not in ('operate','approve') then
+  if not v_is_global_manager and (
+    v_assignment_level is null or v_assignment_level not in ('operate','approve')
+  ) then
     raise exception 'An operational assignment is required' using errcode = '42501';
   end if;
 
@@ -342,6 +349,7 @@ begin
   update public.client_training_enrollments
   set status = p_next_status,
       progress_percent = p_progress_percent,
+      started_at = case when p_next_status in ('in_progress','completed') then coalesce(started_at, now()) else started_at end,
       completed_at = case when p_next_status = 'completed' then now() else null end,
       completed_by = case when p_next_status = 'completed' then p_actor_user_id else null end,
       updated_by = p_actor_user_id,
