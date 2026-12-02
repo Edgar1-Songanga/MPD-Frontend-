@@ -329,3 +329,20 @@ Limites deliberados: esta versão prepara e aprova dados; não calcula salário 
 
 
 A validação adicional do Payroll confirmou que a moeda de cada rubrica tem de coincidir com a moeda do período; uma tentativa de gravar rubrica noutra moeda foi bloqueada pela base de dados. O teste preservou exactamente o montante inteiro de 18 dígitos.
+
+
+### Academy — publicação, capacidade e conclusão
+
+A migração 022 prepara programas em rascunho, publicação apenas por aprovador/gestor global, inscrição de colaboradores activos, limite de capacidade com bloqueio concorrente e progressão de inscrições até conclusão. A base de dados bloqueia publicação directa, alteração de programa depois de publicado, inscrições em programas não publicados, excesso de capacidade e alterações directas ao progresso/estado. A conclusão exige 100% e regista o operador responsável e a data.
+
+A interface interna inclui criação de programas, publicação controlada, inscrição de colaboradores, progresso e conclusão. O controlo Academy continua desactivado até à aplicação e validação operacional. Certificados, acreditações, conteúdos de curso, instrutores, avaliações e emissão documental ainda não estão implementados.
+
+Teste transaccional:
+- Operador criou programa em draft; tentativa de publicação sem aprovação foi bloqueada.
+- Aprovador publicou o programa.
+- Colaborador activo foi inscrito; a segunda inscrição excedendo capacidade foi bloqueada.
+- Operador avançou a inscrição para enrolled e in_progress (50%).
+- Tentativa de concluir abaixo de 100% foi bloqueada; conclusão a 100% foi aceite e identificou o actor.
+- Viewer do cliente consultou o programa, mas não conseguiu alterar a inscrição.
+- Criador do programa foi derivado da sessão autenticada.
+- Toda a transacção foi revertida.
