@@ -86,7 +86,7 @@ export default async function ClientServiceRequestsPage() {
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-950">{item.title}</p>
                   <p className="mt-1 text-xs text-slate-500">{organizationNames.get(item.client_id) ?? 'Cliente'} · {item.request_type}</p>
-                  <p className="mt-1 text-xs text-slate-500">Recebido: {new Date(item.created_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                  <p className="mt-1 text-xs text-slate-500">Recebido: {new Date(item.created_at).toLocaleString('pt-AO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Luanda' })}</p>
                 </div>
                 <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
                   {statusLabels[item.status] ?? item.status}
