@@ -48,7 +48,10 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
   } catch {
     throw new Error('AI_CORE_INVALID_BASE_URL')
   }
-  if (endpoint.username || endpoint.password) throw new Error('AI_CORE_INVALID_BASE_URL')
+  if (
+    endpoint.username || endpoint.password ||
+    !['https:', 'http:'].includes(endpoint.protocol)
+  ) throw new Error('AI_CORE_INVALID_BASE_URL')
   if (process.env.NODE_ENV === 'production' && endpoint.protocol !== 'https:') {
     throw new Error('AI_CORE_HTTPS_REQUIRED')
   }
@@ -108,7 +111,12 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
       typeof result !== 'object' || result === null || Array.isArray(result) ||
       typeof (result as Record<string, unknown>).text !== 'string' ||
       !(result as Record<string, unknown>).text ||
-      typeof (result as Record<string, unknown>).requestId !== 'string'
+      (result as Record<string, unknown>).text.length > 200000 ||
+      typeof (result as Record<string, unknown>).requestId !== 'string' ||
+      !(result as Record<string, unknown>).requestId ||
+      (result as Record<string, unknown>).requestId.length > 128 ||
+      ((result as Record<string, unknown>).provider !== undefined && typeof (result as Record<string, unknown>).provider !== 'string') ||
+      ((result as Record<string, unknown>).model !== undefined && typeof (result as Record<string, unknown>).model !== 'string')
     ) throw new Error('AI_CORE_INVALID_RESPONSE')
 
     const value = result as { requestId: string; provider?: string; model?: string; text: string }
