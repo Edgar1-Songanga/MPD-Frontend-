@@ -56,6 +56,17 @@ export default async function DashboardLayout({
               Registo de auditoria
             </Link>
           )}
+          {context.permissions.has('clients.read') && (
+            <>
+              <div className="my-3 border-t border-slate-200" />
+              <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Serviços a clientes
+              </p>
+              <Link href="/clients" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+                Clientes e operações
+              </Link>
+            </>
+          )}
           {context.permissions.has('platform.operations.read') && (
             <>
               <div className="my-3 border-t border-slate-200" />
