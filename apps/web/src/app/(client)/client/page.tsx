@@ -68,14 +68,23 @@ export default async function ClientHomePage() {
   }
 
   const workspaceName = new Map(context.workspaces.map((workspace) => [workspace.id, workspace.displayName]))
-  const activeContracts = (contracts ?? []).filter((contract: any) => contract.status === 'active')
+  const today = new Date().toISOString().slice(0, 10)
+  const activeContracts = (contracts ?? []).filter((contract: any) =>
+    contract.status === 'active' &&
+    (!contract.starts_at || contract.starts_at <= today) &&
+    (!contract.ends_at || contract.ends_at >= today)
+  )
   const activeContractIds = new Set(activeContracts.map((contract: any) => contract.id))
+  const requestAllowedClientIds = new Set(context.workspaces
+    .filter((workspace) => ['owner', 'admin', 'approver'].includes(workspace.role))
+    .map((workspace) => workspace.id))
   const availableServiceKeys = new Set((catalogue ?? []).map((service: any) => service.service_key))
   const requestableServices = (contractServices ?? [])
     .filter((item: any) => item.status === 'active' && activeContractIds.has(item.contract_id) && availableServiceKeys.has(item.service_key))
     .map((item: any) => {
       const contract = activeContracts.find((candidate: any) => candidate.id === item.contract_id)
       const service = (catalogue ?? []).find((candidate: any) => candidate.service_key === item.service_key)
+      if (!requestAllowedClientIds.has(contract.client_id)) return null
       return {
         id: item.id,
         clientId: contract.client_id,
@@ -85,6 +94,7 @@ export default async function ClientHomePage() {
         serviceName: service.display_name,
       }
     })
+    .filter(Boolean)
 
   return (
     <section className="space-y-8">
