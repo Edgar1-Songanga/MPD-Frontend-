@@ -57,6 +57,116 @@ create index client_attendance_client_date_idx
 create index client_attendance_employee_date_idx
   on public.client_attendance_entries(employee_id, work_date desc);
 
+create or replace function private.refresh_client_attendance_correlation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  new.correlation_id := gen_random_uuid();
+  return new;
+end;
+$function$;
+revoke all on function private.refresh_client_attendance_correlation() from public, anon, authenticated;
+
+create trigger client_attendance_correlation_before_update
+before update on public.client_attendance_entries
+for each row execute function private.refresh_client_attendance_correlation();
+
+create or replace function private.audit_client_attendance_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.client_audit_logs (
+    client_id, actor_user_id, action, resource_type, resource_id, metadata, correlation_id
+  )
+  values (
+    new.client_id,
+    new.recorded_by,
+    case when tg_op = 'INSERT' then 'workforce.attendance.created' else 'workforce.attendance.updated' end,
+    'attendance',
+    new.id::text,
+    jsonb_build_object(
+      'employee_id', new.employee_id,
+      'work_date', new.work_date,
+      'attendance_status', new.attendance_status
+    ),
+    new.correlation_id
+  );
+  return new;
+end;
+$function$;
+revoke all on function private.audit_client_attendance_change() from public, anon, authenticated;
+
+create trigger client_attendance_audit_after_change
+after insert or update on public.client_attendance_entries
+for each row execute function private.audit_client_attendance_change();
+
+create or replace function private.enqueue_workforce_attendance_automation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_event_type text;
+  v_definition record;
+begin
+  v_event_type := case
+    when tg_op = 'INSERT' then 'workforce.attendance.created'
+    else 'workforce.attendance.updated'
+  end;
+
+  for v_definition in
+    select ad.automation_id, ad.version, ad.approval_policy
+    from public.automation_definitions ad
+    where ad.module = 'workforce'
+      and ad.trigger_type = 'EVENT'
+      and ad.is_enabled = true
+      and ad.definition ->> 'eventType' = v_event_type
+  loop
+    insert into public.automation_outbox (
+      client_id, event_type, aggregate_type, aggregate_id,
+      idempotency_key, correlation_id, payload
+    )
+    values (
+      new.client_id,
+      'automation.requested',
+      'attendance',
+      new.id::text,
+      v_event_type || ':' || new.id::text || ':' || new.updated_at::text || ':' ||
+        v_definition.automation_id || ':' || v_definition.version::text,
+      new.correlation_id,
+      jsonb_build_object(
+        'automationId', v_definition.automation_id,
+        'automationVersion', v_definition.version,
+        'triggerType', 'EVENT',
+        'requestedBy', new.recorded_by,
+        'input', jsonb_build_object(
+          'attendanceId', new.id,
+          'employeeId', new.employee_id,
+          'eventType', v_event_type
+        ),
+        'approvalRequired', v_definition.approval_policy <> 'NONE',
+        'approvalReason', 'Approval required for ' || v_event_type
+      )
+    )
+    on conflict (client_id, event_type, idempotency_key) do nothing;
+  end loop;
+
+  return new;
+end;
+$function$;
+revoke all on function private.enqueue_workforce_attendance_automation() from public, anon, authenticated;
+
+create trigger client_attendance_automation_after_change
+after insert or update on public.client_attendance_entries
+for each row execute function private.enqueue_workforce_attendance_automation();
+
 create or replace function private.has_client_role(
   p_client_id uuid,
   p_allowed_roles text[]
