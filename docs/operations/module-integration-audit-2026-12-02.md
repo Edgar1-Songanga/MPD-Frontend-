@@ -298,3 +298,6 @@ A interface agora inclui um centro de notificações interno e uma feed no porta
 
 
 Teste de segurança das notificações: o destinatário consultou a sua notificação; outro utilizador não obteve qualquer linha; o destinatário conseguiu actualizar apenas read_at; a tentativa de alterar o título foi bloqueada por privilégio de coluna. A transacção de teste foi revertida.
+
+
+Os endpoints de dispatch e execução também aceitam GET autenticado, compatível com invocação por agendador gerido que envie Authorization: Bearer CRON_SECRET. A configuração efectiva do cron, a variável secreta e o estado operacional continuam pendentes; os endpoints não são chamados automaticamente enquanto esses elementos não estiverem configurados.
