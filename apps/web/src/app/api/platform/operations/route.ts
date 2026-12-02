@@ -9,8 +9,7 @@ const allowedStates = new Set(['enabled', 'read_only', 'maintenance', 'disabled'
 
 export async function GET() {
   try {
-    // The control plane must remain reachable even when the platform_operations
-    // switch itself is disabled; otherwise an administrator could not recover it.
+    // The control plane must remain reachable even when its own switch is disabled.
     await requirePlatformPermission('platform.operations.read')
     const supabase = await createClient()
     const { data, error } = await supabase
@@ -30,7 +29,7 @@ export async function PUT(request: NextRequest) {
   try {
     assertSameOrigin(request)
     // Keep the recovery path independent of the switch being modified.
-    await requirePlatformPermission('platform.operations.manage')
+    const actor = await requirePlatformPermission('platform.operations.manage')
     const body = await request.json().catch(() => null)
     const operationKey = typeof body?.operationKey === 'string' ? body.operationKey : ''
     const state = typeof body?.state === 'string' ? body.state : ''
@@ -48,7 +47,7 @@ export async function PUT(request: NextRequest) {
       p_operation_key: operationKey,
       p_operational_state: state,
       p_maintenance_message: message ?? '',
-      p_actor_user_id: (await requirePlatformPermission('platform.operations.manage')).user.id,
+      p_actor_user_id: actor.user.id,
       p_correlation_id: correlationId,
     })
 
