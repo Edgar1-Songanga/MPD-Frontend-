@@ -27,7 +27,7 @@ export default function LoginPage() {
         return
       }
 
-      window.location.assign('/')
+      window.location.assign('/auth/resolve')
     } catch {
       setError('O serviço de autenticação não está disponível neste momento.')
     } finally {
