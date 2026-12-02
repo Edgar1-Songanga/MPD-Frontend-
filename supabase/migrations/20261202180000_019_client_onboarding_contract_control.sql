@@ -192,6 +192,17 @@ begin
     raise exception 'Only contracts pending signature can be activated' using errcode = '55000';
   end if;
 
+  if v_contract.ends_at is not null and v_contract.ends_at < current_date then
+    raise exception 'An expired contract cannot be activated' using errcode = '55000';
+  end if;
+
+  if not exists (
+    select 1 from public.contract_services
+    where contract_id = p_contract_id and status = 'active'
+  ) then
+    raise exception 'A contract must include at least one active service' using errcode = '55000';
+  end if;
+
   select * into v_client
   from public.client_organizations
   where id = v_contract.client_id
