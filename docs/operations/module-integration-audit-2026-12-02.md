@@ -373,10 +373,16 @@ A importação TypeScript de FormEvent é explícita (import type { FormEvent } 
 Limites deliberados desta fase: não há ainda cálculo de salário bruto/líquido, imposto, INSS, benefícios, regras legais por jurisdição, fecho contabilístico, ficheiros bancários ou execução de pagamentos. Não activar Payroll até validar legislação aplicável, fórmulas com especialista local, controlos de reconciliação e testes de ponta a ponta. A aprovação de um período não equivale a pagamento.
 
 
-### Automação — correcção da cadeia de notificações de domínio
+### Automação — validação da cadeia de notificações de domínio
 
-A revisão integrada encontrou uma incompatibilidade que teria impedido a entrega das notificações de eventos de domínio: o worker produzia o tipo `client_domain_event`, mas a restrição da tabela de notificações aceitava apenas os dois tipos de notificações de pedidos. A migração 020 foi corrigida antes de aplicação.
+A revisão integrada confirmou que a migração 023 já contém a extensão da restrição de tipos de notificação e as definições versionadas e explicitamente allowlisted para eventos de Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações. A migração 020 mantém a configuração inicial das notificações de pedidos; a 023 acrescenta as notificações de domínio. Não foi mantida uma duplicação dessas definições na migração 020.
 
-A mesma revisão identificou que os triggers de domínio já publicavam eventos na outbox, mas faltavam definições de automação allowlisted para esses eventos. A migração 020 agora regista definições versionadas e explicitamente allowlisted para eventos de Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações. O worker valida o ID da automação, o módulo, o tipo de evento e a relação do agregado antes de executar o handler; estes handlers apenas criam notificações internas, não executam pagamentos nem chamam fornecedores externos.
+O worker valida o ID da automação, o módulo, o tipo de evento e a relação do agregado antes de executar o handler. Estes handlers apenas criam notificações internas; não executam pagamentos nem chamam fornecedores externos.
 
-Teste transaccional da cadeia completa: a inserção de um colaborador produziu um evento na outbox; a definição de automação correspondente foi encontrada; uma execução referenciando essa definição foi criada; e uma notificação `client_domain_event` foi aceite pela tabela. Resultado: 1 evento, 1 definição e 1 notificação. A transacção foi revertida.
+Teste transaccional com as migrações 015–023: a inserção de um colaborador produziu um evento na outbox; a definição de automação correspondente foi encontrada; uma execução referenciando essa definição foi criada; e uma notificação `client_domain_event` foi aceite pela tabela. Resultado: 1 evento, 1 definição e 1 notificação. A transacção foi revertida.
+
+### Academy — publicação e conclusão de formação
+
+A migração 022 acrescenta controlos de publicação de programas, capacidade de inscrições, elegibilidade de colaboradores activos e transições de inscrição com progresso e autoria de conclusão. A revisão de segurança substituiu os sinalizadores de sessão personalizados por uma verificação do papel `service_role` nas funções de transição, impedindo que o fluxo dependa de uma variável de sessão controlável pelo cliente.
+
+Teste transaccional com as migrações 015–023: publicação directa por sessão authenticated foi bloqueada; publicação através da função protegida foi aceite por operador com nível approve; a capacidade máxima de uma inscrição foi respeitada; a inscrição passou por enrolled, in_progress (60%) e completed (100%); `completed_by` foi registado; e foram produzidas dez entradas de auditoria. Todos os dados de teste foram revertidos.
