@@ -86,7 +86,7 @@ begin
       attempt = v_next_attempt,
       next_attempt_at = case
         when v_exhausted then null
-        else v_now + (v_delay_ms * interval '1 millisecond')
+        else v_now + (v_delay_ms::double precision * interval '1 millisecond')
       end,
       failure_code = p_failure_code,
       locked_at = null,
