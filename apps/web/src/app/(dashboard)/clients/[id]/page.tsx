@@ -120,7 +120,7 @@ export default async function ClientDetailPage({ params }: Props) {
                   <ContractActivationForm contractId={contract.id} />
                 )}
                 {contract.signature_reference && (
-                  <p className="mt-3 text-xs text-slate-500">Referência de assinatura registada: {contract.signature_reference}</p>
+                  <p className="mt-3 text-xs text-slate-500">Evidência de assinatura registada.</p>
                 )}
               </article>
             ))}
