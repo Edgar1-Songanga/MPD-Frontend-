@@ -238,3 +238,12 @@ Limites importantes: estes são modelos de dados e controlos de acesso, não mó
 ### Automação dos pedidos do cliente
 
 A submissão de um pedido de serviço contratado gera, na mesma transacção, auditoria do cliente e um evento na outbox quando existe uma definição de automação activa correspondente ao tipo de pedido. O evento transporta apenas o identificador do pedido, tipo e contexto de correlação; não copia a descrição potencialmente sensível. O teste transaccional confirmou uma submissão, um registo de auditoria, um evento outbox e approvalRequired=true para uma definição REQUIRED. Tudo foi revertido.
+
+
+### Portal do cliente — submissão de pedidos
+
+O portal passou a apresentar um formulário para pedidos associados a serviços que estejam simultaneamente activos no contrato e disponíveis no catálogo. O formulário não permite pedir serviços planeados, suspensos ou fora da validade contratual. A lista é filtrada também pelo papel do membro: apenas owner, admin e approver recebem opções para submeter pedidos.
+
+A API de submissão valida a origem da chamada (same-origin), identidade e associação activa, papel permitido, formato e limites dos campos, serviço contratado e idempotência. O identificador de idempotência é preservado em tentativas repetidas no mesmo formulário. O evento de automação é criado pela trigger transaccional já registada na migração 017.
+
+Limite: a submissão e o acompanhamento do estado estão preparados no código, mas o portal permanece bloqueado pelo controlo operacional até à aplicação das migrações, configuração de ambiente e validação integral em ambiente controlado.
