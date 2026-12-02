@@ -35,12 +35,16 @@ export async function requireClientOperatorAccess(
   if (organizationError) {
     throw new Error('Unable to verify client workspace')
   }
-  if (!organization || organization.status !== 'active') {
-    throw new ClientOperatorAuthorizationError(404, 'Active client workspace not found')
+  if (!organization || !['active', 'onboarding'].includes(organization.status)) {
+    throw new ClientOperatorAuthorizationError(404, 'Available client workspace not found')
   }
 
   if (context.permissions.has('clients.manage')) {
     return { user: context.user, clientId, accessLevel: 'global' as const }
+  }
+
+  if (organization.status !== 'active') {
+    throw new ClientOperatorAuthorizationError(404, 'Client workspace is not yet active')
   }
 
   const { data: assignment, error: assignmentError } = await service
