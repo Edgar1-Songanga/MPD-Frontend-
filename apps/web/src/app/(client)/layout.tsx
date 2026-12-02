@@ -27,9 +27,9 @@ export default async function ClientLayout({ children }: { children: ReactNode }
             <p className="text-sm font-semibold text-slate-950">Magestade Pura Digital</p>
             <p className="mt-1 text-xs text-slate-500">Área reservada do cliente</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col items-end">
             <p className="max-w-xs truncate text-xs text-slate-500">{context.user.email}</p>
-            <LogoutButton />
+            <div className="w-36"><LogoutButton /></div>
           </div>
         </div>
       </header>
