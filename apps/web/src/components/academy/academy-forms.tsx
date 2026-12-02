@@ -5,7 +5,42 @@ import type { FormEvent } from 'react'
 
 type EmployeeOption = { id: string; employeeNumber: string; name: string }
 
-export function AcademyProgramForm({ clientId }: { clientId: string }) {
+function localDateTimeToIso(value: string, timeZone: string): string {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value)
+  if (!match) throw new Error('INVALID_LOCAL_DATE_TIME')
+  const [, year, month, day, hour, minute] = match
+  const expected = [Number(year), Number(month), Number(day), Number(hour), Number(minute)]
+  const guess = Date.UTC(expected[0], expected[1] - 1, expected[2], expected[3], expected[4])
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+  const parts = Object.fromEntries(formatter.formatToParts(new Date(guess)).map((part) => [part.type, part.value]))
+  const representedAsUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+  )
+  const result = new Date(guess - (representedAsUtc - guess))
+  const verified = Object.fromEntries(formatter.formatToParts(result).map((part) => [part.type, part.value]))
+  if (
+    Number(verified.year) !== expected[0] ||
+    Number(verified.month) !== expected[1] ||
+    Number(verified.day) !== expected[2] ||
+    Number(verified.hour) !== expected[3] ||
+    Number(verified.minute) !== expected[4]
+  ) throw new Error('NONEXISTENT_LOCAL_DATE_TIME')
+  return result.toISOString()
+}
+
+export function AcademyProgramForm({ clientId, timeZone }: { clientId: string; timeZone: string }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -27,8 +62,8 @@ export function AcademyProgramForm({ clientId }: { clientId: string }) {
           title: String(form.get('title') ?? ''),
           description: String(form.get('description') ?? ''),
           deliveryMode: String(form.get('deliveryMode') ?? 'in_person'),
-          startsAt: startsValue ? new Date(startsValue).toISOString() : null,
-          endsAt: endsValue ? new Date(endsValue).toISOString() : null,
+          startsAt: startsValue ? localDateTimeToIso(startsValue, timeZone) : null,
+          endsAt: endsValue ? localDateTimeToIso(endsValue, timeZone) : null,
           capacity: String(form.get('capacity') ?? '') || null,
         }),
       })
@@ -38,8 +73,10 @@ export function AcademyProgramForm({ clientId }: { clientId: string }) {
         return
       }
       window.location.reload()
-    } catch {
-      setError('Não foi possível contactar o serviço.')
+    } catch (error) {
+      setError(error instanceof Error && error.message === 'NONEXISTENT_LOCAL_DATE_TIME'
+        ? 'A hora seleccionada não existe no fuso horário deste cliente.'
+        : 'Não foi possível converter a data ou contactar o serviço.')
     } finally {
       setSaving(false)
     }
@@ -48,6 +85,7 @@ export function AcademyProgramForm({ clientId }: { clientId: string }) {
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 md:grid-cols-2">
       <h2 className="md:col-span-2 text-base font-semibold text-slate-950">Novo programa de formação</h2>
+      <p className="md:col-span-2 text-xs text-slate-500">As datas e horas são interpretadas no fuso horário do cliente: {timeZone}.</p>
       <label className="text-xs text-slate-600">Código<input name="programCode" required minLength={2} maxLength={80} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" /></label>
       <label className="text-xs text-slate-600">Título<input name="title" required minLength={2} maxLength={180} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" /></label>
       <label className="text-xs text-slate-600">Modalidade
