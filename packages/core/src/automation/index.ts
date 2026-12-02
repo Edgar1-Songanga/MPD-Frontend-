@@ -149,3 +149,5 @@ export function buildAutomationIdempotencyScope(
     .map((part) => encodeURIComponent(part.trim()))
     .join(':')
 }
+
+export * from './engine.js'
