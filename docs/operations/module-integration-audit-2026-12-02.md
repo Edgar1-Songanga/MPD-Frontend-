@@ -247,3 +247,8 @@ O portal passou a apresentar um formulário para pedidos associados a serviços 
 A API de submissão valida a origem da chamada (same-origin), identidade e associação activa, papel permitido, formato e limites dos campos, serviço contratado e idempotência. O identificador de idempotência é preservado em tentativas repetidas no mesmo formulário. O evento de automação é criado pela trigger transaccional já registada na migração 017.
 
 Limite: a submissão e o acompanhamento do estado estão preparados no código, mas o portal permanece bloqueado pelo controlo operacional até à aplicação das migrações, configuração de ambiente e validação integral em ambiente controlado.
+
+
+### Fila operacional de pedidos
+
+Foi criada uma fila interna de pedidos de serviço. Administradores com permissão global de gestão podem consultar a fila global; os restantes operadores só consultam pedidos dos clientes para os quais têm atribuição activa. A consulta usa o cliente de serviço no servidor e não expõe credenciais ao browser. A fila é de leitura nesta fase: a triagem e transições de estado serão implementadas através de operações auditadas, não por actualizações directas do browser.
