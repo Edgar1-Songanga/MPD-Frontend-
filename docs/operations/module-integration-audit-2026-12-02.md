@@ -326,3 +326,6 @@ Teste transaccional:
 - Tudo foi revertido com ROLLBACK.
 
 Limites deliberados: esta versão prepara e aprova dados; não calcula salário líquido, impostos, contribuições legais, retenções ou pagamentos. O processamento depende de regras validadas para cada jurisdição e integração bancária/financeira. O controlo Payroll permanece desactivado.
+
+
+A validação adicional do Payroll confirmou que a moeda de cada rubrica tem de coincidir com a moeda do período; uma tentativa de gravar rubrica noutra moeda foi bloqueada pela base de dados. O teste preservou exactamente o montante inteiro de 18 dígitos.
