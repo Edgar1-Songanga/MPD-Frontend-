@@ -17,51 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bootstrap-dependency-lockfile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/foundation/production-readiness-2026-12-02'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout trusted working branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-
-      - name: Configure pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-
-      - name: Configure Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Resolve and generate the initial lockfile
-        if: ${{ hashFiles('pnpm-lock.yaml') == '' }}
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Commit the initial lockfile
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if git ls-files --error-unmatch pnpm-lock.yaml >/dev/null 2>&1; then
-            echo "Dependency lockfile is already committed."
-            exit 0
-          fi
-          test -s pnpm-lock.yaml
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
-          git commit -m "build: pin resolved pnpm dependency graph"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
-
   workspace-validation:
-    needs: bootstrap-dependency-lockfile
-    if: always() && needs.bootstrap-dependency-lockfile.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
