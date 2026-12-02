@@ -1,0 +1,76 @@
+# Auditoria de módulos e integração — 2026-12-02
+
+## Âmbito e método
+
+Esta avaliação foi feita sobre a branch `foundation/production-readiness-2026-12-02`, commit-base `a1b8173ed6dc3b9a16498de6134c558596890414`. Foi inspeccionada a árvore completa do repositório (261 entradas), os pacotes de domínio, rotas web/API, camada transversal e modelos de dados. Esta é uma fotografia técnica do código nesta branch; não é uma declaração de prontidão para produção.
+
+Critérios:
+- **Estrutura**: pacote, rota ou modelo existe.
+- **Lógica**: há regras de negócio executáveis.
+- **Persistência**: existe implementação ligada à base de dados real.
+- **Integração**: existe fluxo demonstrável com outros módulos.
+- **Validação**: existem testes adequados e evidência de execução.
+
+## Inventário confirmado
+
+| Área | Evidência encontrada nesta branch | Estado comprovado |
+|---|---|---|
+| Workforce | Pacote, caso de uso `CreateEmployeeUseCase`, teste unitário e rota API de colaboradores | Parcial. O caso de uso valida dados, consulta permissão, chama uma interface de escrita e publica evento; a rota GET/POST responde HTTP 501 e não liga o caso de uso a persistência real. |
+| Academy | Apenas `package.json` no pacote de domínio | Estrutura de pacote; sem lógica de domínio, API ou persistência própria identificada. |
+| Billing | Apenas `package.json` no pacote de domínio; existe modelo Prisma legado `Invoice` | Estrutura e modelo legado; sem fluxo de facturação operacional identificado. |
+| Incidents | Apenas `package.json` no pacote de domínio; existe modelo Prisma legado `Incident` | Estrutura e modelo legado; sem fluxo operacional identificado. |
+| Offshore | Apenas `package.json` no pacote de domínio | Estrutura de pacote; sem lógica, API ou persistência própria identificada. |
+| Compliance | Apenas `package.json` no pacote de domínio | Estrutura de pacote; sem lógica, API ou persistência própria identificada. |
+| Payroll | Não existe pacote, rota, serviço ou modelo de processamento salarial na árvore inspeccionada. A documentação existente descreve-o como sistema separado. | Não implementado neste repositório; não deve ser apresentado como motor integrado. |
+| CV Builder | Não foi encontrado pacote, rota, serviço, página ou modelo identificável na árvore inspeccionada. | Não comprovado neste repositório. |
+| Integrações externas | Adaptadores banking, government e universal | Não reais: os métodos devolvem estados fixos (`processed`, `submitted`, `synced`) sem chamadas a fornecedores, autenticação, timeout, idempotência ou reconciliação. |
+| Controlo institucional | Páginas e APIs de empresa, administradores, permissões, auditoria e operações; funções SQL auditadas e RLS | Base funcional existente; requer testes de ponta a ponta e validação de configuração antes de produção. |
+
+## Interface e navegação
+
+A rota dinâmica `/workspace/[id]/[module]` reconhece Workforce, Academy, Billing, Incidents, Offshore e Compliance. Para estes módulos, a página consulta o registo em `platform_operation_controls` e apresenta o estado operacional/implementação. Não executa as operações de negócio desses motores. A existência da rota ou do link de navegação não equivale à existência do módulo.
+
+Na árvore da aplicação, a única rota API de domínio encontrada é `/api/workforce/employees`; as restantes APIs presentes pertencem ao controlo institucional e à saúde da aplicação.
+
+## Camada transversal e integração
+
+- O `EventBus` actual é um dispatcher em memória do processo. O próprio código declara que não é uma fila durável nem um transactional outbox. Não garante entrega após reinício nem atomicidade entre gravação e publicação.
+- O `PermissionService` depende de um repositório confiável do lado do servidor, o que é a direcção correcta; ainda é necessário comprovar um adaptador concreto usado por cada caso de uso.
+- O antigo `JWTHandler` está marcado como deprecated e não deve ser usado para autenticação da plataforma; Supabase Auth é a fonte autoritativa.
+- O schema Prisma contém modelos empresariais antigos (`Company`, `User`, `Employee`, `Attendance`, `Course`, `Enrollment`, `Invoice`, `Incident`, `AuditLog`) e modelos do controlo institucional Supabase. Não foi demonstrado que as tabelas empresariais antigas estejam criadas e protegidas na base de dados Supabase activa. Não executar `prisma db push` nem migrações Prisma para tentar resolver esta diferença.
+- A relação `Enrollment.employeeId` não tem relação Prisma declarada com `Employee`; `Employee.ssn` tem unicidade global, potencialmente incompatível com isolamento multiempresa; estas decisões exigem revisão antes de qualquer migração.
+- O teste existente de Workforce valida o caso de uso com dependências simuladas; não comprova integração HTTP, persistência PostgreSQL, RLS ou publicação durável de eventos.
+
+## Dependências de negócio a desenhar e validar
+
+Estas são dependências propostas para análise, não funcionalidades já existentes:
+1. Workforce como registo mestre de colaboradores e relações laborais.
+2. Attendance, ausências, escalas e atribuições operacionais ligados ao colaborador e à organização.
+3. Payroll consumindo dados aprovados de colaboradores, assiduidade, remuneração e regras legais, com reconciliação e trilho de auditoria.
+4. Academy associando formação, qualificações e certificados ao colaborador.
+5. Offshore associando mobilização, local, rotação, check-in/out, requisitos de segurança e documentação às pessoas e contratos relevantes.
+6. Compliance cruzando obrigações, evidências, validade documental, incidentes e auditorias.
+7. Billing e Incidents ligados à organização e aos processos que lhes dão origem, sem duplicar a fonte dos dados.
+8. CV Builder, caso faça parte do âmbito aprovado, com dados pessoais segregados, consentimento, controlo de exportação e retenção.
+
+As relações finais devem ser confirmadas com os requisitos funcionais e legais antes de criar tabelas ou contratos de API.
+
+## Bloqueios prioritários
+
+1. Definir o modelo de dados canónico multiempresa e a fronteira entre o controlo institucional e os dados operacionais.
+2. Implementar persistência real e RLS para cada domínio, com chaves estrangeiras, índices, restrições e migrações versionadas.
+3. Ligar as rotas aos casos de uso e repositórios concretos; eliminar respostas placeholder apenas quando a operação estiver realmente implementada.
+4. Criar contratos de eventos versionados e transactional outbox/inbox, com idempotência, retries, dead-letter handling e observabilidade.
+5. Implementar os módulos em falta sem apagar os pacotes ou rotas existentes.
+6. Substituir adaptadores de integração simulados por conectores reais apenas após definir fornecedor, credenciais, ambiente sandbox, callbacks e reconciliação.
+7. Acrescentar testes unitários, integração com PostgreSQL/Supabase, autorização/RLS e fluxos ponta a ponta.
+
+## Próxima sequência de execução
+
+1. Fechar o modelo canónico de organização, utilizador, colaborador, contrato e centro de custo.
+2. Completar Workforce como primeiro fluxo vertical real, incluindo API, persistência, autorização, auditoria e testes.
+3. Usar esse fluxo como contrato comum para Academy, Offshore, Compliance, Incidents e Billing.
+4. Só então integrar processamento salarial e quaisquer outros motores externos, sem fingir que estão presentes neste repositório.
+5. Validar cada módulo antes de o marcar como disponível no controlo operacional.
+
+**Regra:** nenhum módulo será marcado como disponível com base apenas na existência de um directório, uma página, uma tabela ou um teste com mocks.
