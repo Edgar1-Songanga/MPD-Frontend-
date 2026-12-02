@@ -451,3 +451,68 @@ A revisão confirmou também que:
 A validação CI do commit `17de039` terminou com sucesso. A validação do commit `c2996bb` estava em execução no momento desta actualização; não se declara ainda sucesso para esse commit.
 
 **Estado operacional:** motor e endpoints preparados, mas não activados; sem cron efectivo e sem migrações 015–025 aplicadas à base de dados activa.
+
+
+## Verificação de persistência e preparação para release — 2026-12-02
+
+### Base de dados activa — confirmação directa
+
+A consulta ao projecto Supabase `magestade-pura-digital` confirmou:
+- Estado `ACTIVE_HEALTHY`, PostgreSQL 17.
+- 15 migrações registadas: 001–014, incluindo duas migrações distintas com prefixo 014.
+- As migrações 015–025 ainda não estão aplicadas.
+- O schema `public` contém exactamente sete tabelas: `platform_company`, `platform_admins`, `platform_products`, `platform_audit_logs`, `platform_permissions`, `platform_role_permissions` e `platform_operation_controls`; todas com RLS activo.
+- Não existem ainda no schema activo as tabelas operacionais de clientes, contratos, atribuições, pedidos, workforce, payroll, academy, automação, notificações, compliance, offshore, CV Builder ou integrações.
+- Os controlos `workforce`, `academy`, `compliance`, `offshore`, `incidents` e `billing` continuam `disabled / in_development`.
+- O control plane institucional, administração, auditoria e configuração da empresa estão activos.
+- O Security Advisor continua a reportar a protecção contra palavras-passe comprometidas desactivada. Também reporta índices ainda não utilizados; estes não devem ser removidos sem evidência de carga real.
+
+**Consequência:** os endpoints e interfaces que consultam as tabelas introduzidas nas migrações 015–025 não podem ser considerados funcionais no ambiente Supabase activo. O código pode compilar, mas os pedidos que dependem dessas tabelas irão falhar até à aplicação e validação das migrações. Nenhuma migração foi aplicada nesta revisão.
+
+### Mapa de integração funcional
+
+| Domínio | Código existente | Persistência no Supabase activo | O que falta |
+|---|---|---|---|
+| Núcleo institucional, identidade e permissões | API e páginas existentes | Activa | Testes de aceitação e configuração final de Auth |
+| Onboarding, clientes, contratos e atribuições | Migrações e APIs preparadas | Não aplicada | Aplicar e testar isolamento, ciclo contratual e permissões |
+| Workforce e assiduidade | APIs e formulários com operações de leitura/escrita | Não aplicada | Aplicar tabelas, testar CRUD, validação, duplicados e portal do cliente |
+| Payroll | Períodos, itens e transições de aprovação | Não aplicada | Aplicar tabelas; completar regras fiscais por jurisdição, cálculo, fecho e pagamento antes de tratar payroll como completo |
+| Academy | Programas, inscrições, publicação e progresso | Não aplicada | Aplicar tabelas; validar inscrição, capacidade, conclusão e acesso cliente |
+| Compliance | Modelo de obrigações/evidências | Não aplicada | APIs, workflows, regras, armazenamento de evidências, prazos e testes |
+| Offshore | Modelo de atribuições/rotações | Não aplicada | APIs, workflows operacionais, documentos, aprovações e testes |
+| CV Builder | Perfil e consentimento/retensão | Não aplicada | Fluxo de criação/edição, geração, exportação, consentimento e retenção |
+| Billing | Controlo ainda desactivado | Não aplicada | Modelo financeiro, faturação, reconciliação, integrações e testes |
+| Integrações externas | Contrato/registry de conectores | Não aplicada | Adaptadores concretos, credenciais seguras, health checks e contratos de API |
+| Automação | Outbox, definições, execuções, aprovações e worker HTTP no código/migrações | Não aplicada | Aplicar schema, testar worker contra DB, concorrência, leases, retries, DLQ, cron e alertas |
+| Assistente interno | Interface e rota server-side preparadas | Não aplicada para controlo/permissão | Provisionar espaço/emissor no AI Core, credenciais, testes de isolamento e activar só após aprovação |
+
+O modelo de Prisma ainda contém modelos legados com nomes como `companies`, `employees`, `courses`, `invoices` e `incidents`, que não correspondem ao schema operacional multi-cliente actual. A aplicação usa Supabase SSR/API para os fluxos recentes. Antes de produção, deve ficar explícito quais caminhos usam Prisma e quais usam Supabase; não executar Prisma `db push` nem misturar os dois modelos como se fossem a mesma base de dados.
+
+### Vercel — contas inspeccionadas
+
+Foram consultados os contextos das duas contas Vercel ligadas. Nenhum projecto está ligado ao repositório `Edgar1-Songanga/MPD-Frontend-`. A conta associada ao email GitHub tem uma equipa Hobby disponível, mas ainda não existe projecto deste repositório. A outra conta também não apresenta este repositório.
+
+Configuração prevista, após aprovação para Preview:
+- Root Directory `apps/web`.
+- Framework Next.js.
+- Monorepo pnpm com lockfile na raiz.
+- Primeiro deployment apenas Preview a partir da branch de trabalho.
+- Production Branch `main`, sem merge ou promoção automática nesta fase.
+- Variáveis Supabase server/client configuradas por ambiente; segredo de automação apenas quando o worker for autorizado.
+- Site URL e Redirect URLs do Supabase Auth configurados depois de existir URL estável.
+
+A versão declarada nos manifests é `0.1.0`; ainda não existe uma release de produção nem um deployment público confirmado.
+
+### Critérios para declarar o trabalho integrado
+
+O trabalho só poderá ser declarado integrado quando:
+1. As migrações 015–025 forem revistas e aplicadas com backup no projecto correcto.
+2. Os tipos TypeScript forem regenerados a partir do schema aplicado.
+3. Os fluxos de leitura, criação, edição, transição e auditoria forem testados contra a base real.
+4. Testes multi-tenant provarem que Cliente A não lê nem altera dados de Cliente B.
+5. Os fluxos que atravessam módulos forem testados com dados persistidos e correlation IDs.
+6. Automação tiver worker, agendamento, retries, dead-letter, monitorização e recuperação validados.
+7. Domínios sem API/fluxo completo forem terminados ou explicitamente excluídos do primeiro release.
+8. Preview no Vercel passar testes de autenticação, autorização, persistência, runtime e experiência móvel.
+
+O commit de documentação de deployment `6a5a1ef13d84efbcdc469a5f55da4a8a3005224e` passou no CI. Esta actualização de auditoria regista evidência do ambiente real e não altera a base de dados nem activa funcionalidades.
