@@ -41,7 +41,7 @@ export interface AutomationHandlerContext {
   executionId: string
   tenantId: string
   correlationId: string
-  requestedBy: string
+  requestedBy: string | null
   attempt: number
   input: Readonly<Record<string, unknown>>
 }
