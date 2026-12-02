@@ -532,3 +532,6 @@ O CI valida TypeScript/build, mas não substitui estes testes transaccionais SQL
 A árvore Git do commit de auditoria não contém `pnpm-lock.yaml`, `package-lock.json` nem `yarn.lock`. O workflow CI usa `pnpm install --no-frozen-lockfile`, logo cada execução pode resolver versões transitivas diferentes dentro dos intervalos declarados. O build verde confirma o estado daquela execução, mas não garante repetibilidade entre CI, Vercel e desenvolvimento local.
 
 Antes de ligar o repositório ao Vercel, é necessário gerar e versionar o lockfile pnpm no próprio workspace, rever a resolução e mudar CI para `pnpm install --frozen-lockfile`. Não foi fabricado um lockfile manualmente nem criado um ambiente Vercel pago apenas para o gerar.
+
+
+A validação da função 026 também considera o comportamento real de `claim_automation_executions`: a claim define um lease, mas pode manter o estado em `queued`/`retry_scheduled` até o motor iniciar. A função de falha aceita esses estados apenas enquanto o lease está activo, para que uma excepção antes da inicialização do motor não deixe o evento a ser reclamado indefinidamente sem consumir tentativas. Quando a função grava o retry/falha, limpa o lease; chamadas repetidas não incrementam novamente.
