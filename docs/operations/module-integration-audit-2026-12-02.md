@@ -405,3 +405,10 @@ CI: o workflow do commit cf74162a7a847db614568b304266944759133f21 terminou com s
 Foi criado o pacote `@magestade/domains-integrations` com tipos de conector, escopo interno/cliente, capacidades, contexto multi-tenant, correlation ID, idempotency key, referência opaca de segredo, health check, execução e registry com validação de chaves/capacidades. Foram incluídos testes de registo, resolução, rejeição de duplicados e cópia defensiva.
 
 A integração concreta de Marka Zion não foi simulada: o repositório não contém especificação de API, URL por ambiente, autenticação, schemas nem contrato de eventos. O contrato e a lista exacta de dados necessários estão em `docs/architecture/internal-integration-contract.md`. A integração só poderá ser activada depois de recebermos a especificação oficial e validar o adaptador em sandbox.
+
+
+### Assistente interno ligado ao AI Core — preparado, ainda bloqueado
+
+Foi inspeccionado o contrato real do AI Core partilhado e implementado no ramo corporativo um cliente server-only para `POST /api/v1/ai/generate`, com `x-ai-core-key`, contexto HMAC-SHA256 de curta duração, tenant/user/roles derivados no backend, correlation ID, timeout e validação da resposta. A rota `POST /api/internal/ai/chat` exige `ai.use`, atribuição de leitura ao workspace e o controlo `ai_assistant`. A migração 024 cria essa permissão e mantém o controlo em `disabled / in_development`.
+
+O AI Core actualmente documenta os espaços `zion` e `marka` e os emissores `zion-api` e `marka-api`; a integração corporativa usa deliberadamente `space=magestade` e `issuer=magestade-api`, sem se fazer passar por outro serviço. Falta registar o espaço Magestade e autorizar o emissor na configuração/deployment do AI Core, configurar as credenciais server-side correspondentes e validar o tratamento de dados. Não foi feita nenhuma chamada remota nem activada a operação. Não são permitidas ferramentas de escrita nesta primeira fase.
