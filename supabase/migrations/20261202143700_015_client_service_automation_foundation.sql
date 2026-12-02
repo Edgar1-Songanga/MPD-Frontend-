@@ -480,15 +480,20 @@ as $function$
   with candidates as (
     select e.id
     from public.automation_executions e
-    where e.status in ('queued','retry_scheduled')
+    where (
+      e.status in ('queued','retry_scheduled')
       and (e.next_attempt_at is null or e.next_attempt_at <= now())
-      and (e.locked_at is null or e.locked_at < now() - interval '5 minutes')
+    ) or (
+      e.status = 'running'
+      and e.locked_at < now() - interval '5 minutes'
+    )
     order by coalesce(e.next_attempt_at, e.created_at), e.created_at
     for update skip locked
     limit greatest(1, least(coalesce(p_limit, 25), 100))
   )
   update public.automation_executions e
-  set locked_at = now(), updated_at = now()
+  set status = case when e.status = 'running' then 'retry_scheduled' else e.status end,
+      locked_at = now(), updated_at = now()
   from candidates c
   where e.id = c.id
   returning e.*;
