@@ -233,3 +233,8 @@ Teste transaccional das seis áreas:
 - Todos os dados de teste foram revertidos com ROLLBACK.
 
 Limites importantes: estes são modelos de dados e controlos de acesso, não módulos de negócio concluídos. Continuam por implementar APIs e interfaces próprias, motor de cálculo e validação legal de Payroll, workflows de formação e certificados, regras e evidências de Compliance, operações e documentação Offshore, geração de CV e gestão de consentimento/eliminação, conectores reais e políticas de armazenamento privado. Os serviços continuam planeados/desactivados.
+
+
+### Automação dos pedidos do cliente
+
+A submissão de um pedido de serviço contratado gera, na mesma transacção, auditoria do cliente e um evento na outbox quando existe uma definição de automação activa correspondente ao tipo de pedido. O evento transporta apenas o identificador do pedido, tipo e contexto de correlação; não copia a descrição potencialmente sensível. O teste transaccional confirmou uma submissão, um registo de auditoria, um evento outbox e approvalRequired=true para uma definição REQUIRED. Tudo foi revertido.
