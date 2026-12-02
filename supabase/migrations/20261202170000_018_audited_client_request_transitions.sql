@@ -106,6 +106,10 @@ begin
     raise exception 'No active assignment for this client' using errcode = '42501';
   end if;
 
+  if not v_is_global_manager and v_assignment_level not in ('operate','approve') then
+    raise exception 'An operational assignment is required' using errcode = '42501';
+  end if;
+
   v_can_approve := v_is_global_manager or v_assignment_level = 'approve';
 
   if v_request.status = 'submitted' then
