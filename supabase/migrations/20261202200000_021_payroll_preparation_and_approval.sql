@@ -175,6 +175,8 @@ begin
   where id = p_period_id
   returning * into v_period;
 
+  perform pg_catalog.set_config('app.payroll_transition', 'off', true);
+
   insert into public.client_audit_logs (
     client_id, actor_user_id, action, resource_type, resource_id,
     metadata, correlation_id
