@@ -431,3 +431,23 @@ A compilação da página de monitorização da automação identificou dois pro
 A página de assistente por cliente e a rota server-side estão implementadas, mas a funcionalidade permanece bloqueada pelo controlo `ai_assistant` (desactivado). O cliente agora exige configuração explícita de `AI_CORE_SPACE`, `AI_CONTEXT_ISSUER` e `AI_CONTEXT_AUDIENCE`; não assume silenciosamente espaço/emissor. As variáveis server-only estão documentadas no `.env.example`. O AI Core inspeccionado reconhece os espaços `zion` e `marka`, mas ainda não foi confirmado um espaço `magestade` nem a allowlist `magestade-api`. A documentação `docs/architecture/internal-integration-contract.md` define o provisionamento externo necessário. Não foram configurados segredos, não foi feito pedido ao serviço remoto e não foi activado o controlo.
 
 **Estado da integração:** interface e fronteira server-side preparadas; ligação remota ainda não validada; sem dados enviados ao AI Core; sem activação em produção.
+
+
+### Revisão adicional — worker durável e precisão dos indicadores
+
+Na revisão do worker de execução foi identificado que uma falha interna de persistência podia voltar a agendar uma execução sem respeitar o limite máximo de tentativas. O tratamento foi corrigido para incrementar a tentativa, aplicar backoff exponencial limitado a uma hora e marcar a execução como `failed` quando o limite configurado é atingido. O estado terminal inclui `completed_at` e liberta o lock. A correcção está no commit `17de0392752d8b688c5e3bbc885e4bd7773da5ba`.
+
+Na rota de dispatch da outbox, o contador `deadLettered` podia incluir uma falha ao persistir o próprio estado de retry, embora o evento não tivesse sido confirmado como dead-letter. O resumo agora separa `stateUpdateErrors` de `deadLettered`, evitando apresentar uma métrica operacional falsa. Commit `c2996bbd936c669e2430f7c48231b8eef26bd40d`.
+
+A revisão confirmou também que:
+- Os workers exigem segredo Bearer e recusam executar quando `automation_engine` não está simultaneamente `enabled / available`.
+- A outbox usa claim com `FOR UPDATE SKIP LOCKED`, lease recuperável e chave de idempotência na criação da execução.
+- O worker de execução só permite handlers explicitamente reconhecidos; definições desconhecidas ou inválidas falham em modo fechado.
+- O motor verifica novamente a aprovação imediatamente antes do handler e grava tentativas/resultados.
+- A migração 025 impede auto-aprovação, exige atribuição de aprovação activa ou gestão global activa, respeita o aprovador nomeado e grava auditoria da decisão.
+- Não existe ainda agendamento efectivo ligado ao deployment. A execução automática periódica não deve ser considerada operacional até existir projecto Vercel ligado, segredo configurado, cron testado e monitorização de falhas.
+- Os testes unitários cobrem idempotência, aprovação, execução bem-sucedida, retry limitado e falhas de persistência do motor. O worker HTTP ainda precisa de testes de integração que simulem claims concorrentes, falha de ACK, expiração de lease e exaustão de tentativas.
+
+A validação CI do commit `17de039` terminou com sucesso. A validação do commit `c2996bb` estava em execução no momento desta actualização; não se declara ainda sucesso para esse commit.
+
+**Estado operacional:** motor e endpoints preparados, mas não activados; sem cron efectivo e sem migrações 015–025 aplicadas à base de dados activa.
