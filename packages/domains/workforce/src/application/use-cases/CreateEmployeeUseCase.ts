@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import type { DomainEvent, RequestContext } from '@magestade/core'
+import type { RequestContext } from '@magestade/core'
 import { AuthorizationError } from '@magestade/core'
 import type { PermissionService } from '@magestade/core'
 
@@ -25,18 +24,17 @@ export interface EmployeeRecord extends CreateEmployeeInput {
   clientId: string
 }
 
+/**
+ * Implementations must persist the employee and its durable audit/outbox event
+ * in the same database transaction. Do not rely on an in-memory event bus.
+ */
 export interface EmployeeWriter {
   createEmployee(input: CreateEmployeeInput & { clientId: string }): Promise<EmployeeRecord>
-}
-
-export interface DomainEventPublisher {
-  publish(event: DomainEvent): Promise<void>
 }
 
 export class CreateEmployeeUseCase {
   constructor(
     private readonly employeeService: EmployeeWriter,
-    private readonly eventBus: DomainEventPublisher,
     private readonly permissionService: PermissionService
   ) {}
 
@@ -47,28 +45,9 @@ export class CreateEmployeeUseCase {
     }
 
     const input = createEmployeeSchema.parse(rawInput)
-    const employee = await this.employeeService.createEmployee({
+    return this.employeeService.createEmployee({
       clientId: context.tenantId,
       ...input,
     })
-
-    const event: DomainEvent = {
-      id: randomUUID(),
-      type: 'workforce.employee.created',
-      aggregateId: employee.id,
-      aggregateType: 'employee',
-      data: {
-        employeeId: employee.id,
-        clientId: employee.clientId,
-        employeeNumber: employee.employeeNumber,
-      },
-      timestamp: new Date(),
-      version: 1,
-      causedBy: context.userId,
-      correlationId: context.correlationId,
-    }
-
-    await this.eventBus.publish(event)
-    return employee
   }
 }
