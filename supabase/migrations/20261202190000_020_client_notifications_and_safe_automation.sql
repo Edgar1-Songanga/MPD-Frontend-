@@ -7,7 +7,7 @@ create table public.client_notifications (
   recipient_user_id uuid not null references auth.users(id) on delete cascade,
   automation_execution_id uuid not null references public.automation_executions(id) on delete restrict,
   notification_type text not null
-    check (notification_type in ('client_request_received','client_request_acknowledged')),
+    check (notification_type in ('client_request_received','client_request_acknowledged','client_domain_event')),
   title text not null check (length(btrim(title)) between 2 and 160),
   body text not null check (length(btrim(body)) between 2 and 500),
   resource_type text not null,
