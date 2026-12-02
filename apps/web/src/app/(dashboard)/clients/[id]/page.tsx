@@ -46,7 +46,7 @@ export default async function ClientDetailPage({ params }: Props) {
       : Promise.resolve({ data: [] }),
     supabase.from('service_catalog').select('service_key, display_name, availability'),
   ])
-  const serviceByKey = new Map((catalogue ?? []).map((service: any) => [service.service_key, service]))
+  const serviceByKey = new Map<string, any>((catalogue ?? []).map((service: any) => [service.service_key, service]))
   const servicesByContract = new Map<string, any[]>()
   for (const item of contractServices ?? []) {
     const items = servicesByContract.get(item.contract_id) ?? []
