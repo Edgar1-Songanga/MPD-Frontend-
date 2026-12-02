@@ -4,7 +4,7 @@
 
 The platform serves contracted client organisations. Client users access a restricted client workspace to submit information, follow service requests, review deliverables and complete approvals. Magestade operates the contracted services. Internal operators and client users are separate identity populations with separate permissions.
 
-Every client-owned operational record must be tenant-scoped. The institutional Magestade company record is not a client tenant. Cross-tenant access must be denied by default and verified in database policies and server-side authorization.
+Every client-owned operational record must be tenant-scoped. The institutional Magestade company record is not a client tenant. Client memberships are separate from internal operator assignments. Internal non-owner operators receive only the client scope explicitly assigned to them; client users receive access only through their active membership. Cross-tenant access is denied by default.
 
 ## Automation principles
 
@@ -21,7 +21,7 @@ Required capabilities:
 - Operational visibility for queue depth, execution latency, failure rates, retries and stuck workflows.
 - Data minimisation, retention policies and auditable access to client information.
 
-The core package now provides versioned automation contracts, validation, idempotency scoping, approval-aware submission, handler orchestration, attempt recording contracts and bounded retry decisions. A database migration has been staged for client tenancy, contracts, client requests, workflow definitions, executions, approvals, attempts, an outbox and leased worker claims. The migration is not applied to the live database. A concrete Supabase repository adapter, authenticated worker endpoint, scheduler/trigger, approval decision API, client request API and tenant-isolation database tests remain required before this can be called a durable production runtime.
+The core package now provides versioned automation contracts, validation, tenant-scoped idempotency, atomic approval-gate repository contracts, handler orchestration, attempt recording contracts and bounded retry decisions. A database migration has been staged and syntax-tested inside a transaction that was rolled back. It defines client tenancy, internal operator assignments, contracts, service requests, client audit logs, deliverables, workflow definitions, executions, approvals, attempts, an outbox and leased worker claims. The migration is not applied to the live database. A concrete Supabase repository adapter, authenticated worker endpoint, scheduler/trigger, approval decision API, client request API and cross-tenant RLS tests remain required before this can be called a durable production runtime.
 
 ## Implementation sequence
 
@@ -31,7 +31,7 @@ The core package now provides versioned automation contracts, validation, idempo
 4. Add a workflow orchestration service and operational monitoring.
 5. Integrate each service domain through explicit workflow handlers and contract tests.
 6. Add client-facing status, approval and notification experiences.
-7. Introduce AI-assisted classification, extraction and recommendations only behind permission checks, confidence thresholds, human review and audit trails. AI must not autonomously make high-impact employment, payroll, compliance or legal decisions.
+7. Introduce AI-assisted classification, extraction and recommendations only behind permission checks, confidence thresholds, human review and audit trails. AI must not autonomously make high-impact employment, payroll, compliance or legal decisions.\n\nThe staged service catalogue registers Workforce, Payroll, Academy, Compliance, Offshore, CV and Integration services as planned. Corresponding operation controls, the client portal and the automation engine are staged disabled/in-development. No service is marked available by this migration.
 
 ## Search engine optimisation
 
