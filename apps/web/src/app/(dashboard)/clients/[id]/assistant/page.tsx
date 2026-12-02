@@ -33,7 +33,7 @@ export default async function ClientInternalAiPage({ params }: Props) {
   if (!organization) redirect('/unauthorized')
 
   try {
-    await assertClientOperationEnabled('ai_assistant', 'read')
+    await assertClientOperationEnabled('ai_assistant', 'write')
   } catch (error) {
     if (error instanceof ClientOperationUnavailableError) {
       return (
