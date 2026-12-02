@@ -65,6 +65,9 @@ export default async function DashboardLayout({
               <Link href="/clients" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
                 Clientes e operações
               </Link>
+              <Link href="/clients/requests" className="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+                Fila de pedidos
+              </Link>
             </>
           )}
           {context.permissions.has('platform.operations.read') && (
