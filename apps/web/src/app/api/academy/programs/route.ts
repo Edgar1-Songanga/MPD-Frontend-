@@ -57,8 +57,8 @@ export async function POST(request: NextRequest) {
       typeof title !== 'string' || title.trim().length < 2 || title.length > 180 ||
       typeof description !== 'string' || description.length > 5000 ||
       !['online','in_person','hybrid'].includes(String(deliveryMode)) ||
-      (startsAt !== null && (typeof startsAt !== 'string' || !dateTimePattern.test(startsAt) || Number.isNaN(Date.parse(startsAt)))) ||
-      (endsAt !== null && (typeof endsAt !== 'string' || !dateTimePattern.test(endsAt) || Number.isNaN(Date.parse(endsAt)))) ||
+      (startsAt !== null && !isValidIsoDateTime(startsAt)) ||
+      (endsAt !== null && !isValidIsoDateTime(endsAt)) ||
       (startsAt && endsAt && Date.parse(String(endsAt)) < Date.parse(String(startsAt))) ||
       (capacity !== null && (!Number.isInteger(capacity) || Number(capacity) < 1 || Number(capacity) > 100000))
     ) return NextResponse.json({ error: 'Training programme fields are invalid' }, { status: 400 })
