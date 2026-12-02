@@ -107,23 +107,27 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
     } catch {
       throw new Error('AI_CORE_INVALID_RESPONSE')
     }
+    if (typeof result !== 'object' || result === null || Array.isArray(result)) {
+      throw new Error('AI_CORE_INVALID_RESPONSE')
+    }
+
+    const value = result as Record<string, unknown>
+    const responseText = value.text
+    const requestId = value.requestId
+    const provider = value.provider
+    const model = value.model
+
     if (
-      typeof result !== 'object' || result === null || Array.isArray(result) ||
-      typeof (result as Record<string, unknown>).text !== 'string' ||
-      !(result as Record<string, unknown>).text ||
-      (result as Record<string, unknown>).text.length > 200000 ||
-      typeof (result as Record<string, unknown>).requestId !== 'string' ||
-      !(result as Record<string, unknown>).requestId ||
-      (result as Record<string, unknown>).requestId.length > 128 ||
-      ((result as Record<string, unknown>).provider !== undefined && typeof (result as Record<string, unknown>).provider !== 'string') ||
-      ((result as Record<string, unknown>).model !== undefined && typeof (result as Record<string, unknown>).model !== 'string')
+      typeof responseText !== 'string' || !responseText || responseText.length > 200000 ||
+      typeof requestId !== 'string' || !requestId || requestId.length > 128 ||
+      (provider !== undefined && typeof provider !== 'string') ||
+      (model !== undefined && typeof model !== 'string')
     ) throw new Error('AI_CORE_INVALID_RESPONSE')
 
-    const value = result as { requestId: string; provider?: string; model?: string; text: string }
     return {
-      requestId: value.requestId,
-      provider: [value.provider, value.model].filter(Boolean).join('/') || 'AI Core',
-      text: value.text,
+      requestId,
+      provider: [provider, model].filter((part): part is string => typeof part === 'string' && Boolean(part)).join('/') || 'AI Core',
+      text: responseText,
     }
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('AI_CORE_')) throw error
