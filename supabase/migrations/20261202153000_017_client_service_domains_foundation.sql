@@ -270,6 +270,63 @@ create table public.client_integration_runs (
 create index client_integration_runs_client_status_idx
   on public.client_integration_runs(client_id, status, created_at desc);
 
+create or replace function private.enqueue_client_service_request_automation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_event_type text;
+  v_definition record;
+begin
+  v_event_type := new.request_type || '.submitted';
+
+  for v_definition in
+    select ad.automation_id, ad.version, ad.approval_policy
+    from public.automation_definitions ad
+    where ad.module = split_part(new.request_type, '.', 1)
+      and ad.trigger_type = 'EVENT'
+      and ad.is_enabled = true
+      and ad.definition ->> 'eventType' = v_event_type
+  loop
+    insert into public.automation_outbox (
+      client_id, event_type, aggregate_type, aggregate_id,
+      idempotency_key, correlation_id, payload
+    )
+    values (
+      new.client_id,
+      'automation.requested',
+      'service_request',
+      new.id::text,
+      md5(v_event_type || ':' || new.id::text || ':' || v_definition.automation_id || ':' || v_definition.version::text),
+      new.correlation_id,
+      jsonb_build_object(
+        'automationId', v_definition.automation_id,
+        'automationVersion', v_definition.version,
+        'triggerType', 'EVENT',
+        'requestedBy', new.requested_by,
+        'input', jsonb_build_object(
+          'serviceRequestId', new.id,
+          'requestType', new.request_type,
+          'eventType', v_event_type
+        ),
+        'approvalRequired', v_definition.approval_policy <> 'NONE',
+        'approvalReason', 'Approval required for ' || v_event_type
+      )
+    )
+    on conflict (client_id, event_type, idempotency_key) do nothing;
+  end loop;
+
+  return new;
+end;
+$function$;
+revoke all on function private.enqueue_client_service_request_automation() from public, anon, authenticated;
+
+create trigger client_service_request_automation_after_insert
+after insert on public.client_service_requests
+for each row execute function private.enqueue_client_service_request_automation();
+
 create or replace function private.has_client_module_read(p_client_id uuid, p_module text)
 returns boolean
 language sql
