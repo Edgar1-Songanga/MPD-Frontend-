@@ -9,7 +9,7 @@
 - Vercel: nenhum projecto está ligado a este repositório nas contas Vercel inspeccionadas.
 - Supabase: projecto activo, PostgreSQL 17.
 - Migrações aplicadas: 001–014 (duas migrações têm prefixo 014, com timestamps distintos).
-- Migrações pendentes: 015–025.
+- Migrações pendentes: 015–026.
 - O schema público activo contém apenas as sete tabelas do núcleo institucional. As tabelas de clientes, workforce, payroll, academy, automação e restantes domínios ainda não existem no ambiente activo.
 - Por isso, os fluxos dependentes das migrações 015–025 não estão prontos para produção e os respectivos controlos operacionais permanecem desactivados.
 
