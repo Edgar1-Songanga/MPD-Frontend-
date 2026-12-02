@@ -16,6 +16,26 @@ type ClaimedExecution = {
   automation_version: number
 }
 
+type WorkerFailureOutcome = 'failed' | 'retried' | 'skipped' | 'stateUpdateErrors'
+
+async function recordWorkerFailure(
+  client: SupabaseClient<any>,
+  item: ClaimedExecution,
+  failureCode: string
+): Promise<WorkerFailureOutcome> {
+  const { data, error } = await client.rpc('record_automation_worker_failure', {
+    p_execution_id: item.id,
+    p_client_id: item.client_id,
+    p_failure_code: failureCode,
+  })
+
+  if (error || !isRecord(data)) return 'stateUpdateErrors'
+  if (data.updated !== true) return 'skipped'
+  if (data.status === 'failed') return 'failed'
+  if (data.status === 'retry_scheduled') return 'retried'
+  return 'stateUpdateErrors'
+}
+
 function hasValidBearerToken(header: string | null, expected: string): boolean {
   if (!header?.startsWith('Bearer ')) return false
   const actual = Buffer.from(header.slice(7))
@@ -332,14 +352,16 @@ export async function POST(request: Request) {
     try {
       const isRequestAutomation = item.automation_id.startsWith('client-request.notify.')
       const isDomainAutomation = item.automation_id.startsWith('client-domain.notify.')
-      if (!item.client_id || !item.id || (!isRequestAutomation && !isDomainAutomation)) {
-        await client.from('automation_executions').update({
-          status: 'failed',
-          failure_code: 'AUTOMATION_NOT_ALLOWLISTED',
-          completed_at: new Date().toISOString(),
-          locked_at: null,
-        }).eq('id', item.id)
-        summary.failed += 1
+      if (!item.client_id || !item.id) {
+        // The claimed row is malformed; without both identifiers we cannot
+        // safely persist a tenant-scoped failure transition. Let its lease expire.
+        summary.stateUpdateErrors += 1
+        continue
+      }
+
+      if (!isRequestAutomation && !isDomainAutomation) {
+        const outcome = await recordWorkerFailure(client, item, 'AUTOMATION_NOT_ALLOWLISTED')
+        summary[outcome] += 1
         continue
       }
 
@@ -354,13 +376,8 @@ export async function POST(request: Request) {
       ])
 
       if (definitionError || !definitionRow || !definitionRow.is_enabled || !execution) {
-        await client.from('automation_executions').update({
-          status: 'failed',
-          failure_code: 'AUTOMATION_DEFINITION_UNAVAILABLE',
-          completed_at: new Date().toISOString(),
-          locked_at: null,
-        }).eq('id', item.id)
-        summary.failed += 1
+        const outcome = await recordWorkerFailure(client, item, 'AUTOMATION_DEFINITION_UNAVAILABLE')
+        summary[outcome] += 1
         continue
       }
 
@@ -390,13 +407,8 @@ export async function POST(request: Request) {
         !definitionData ||
         (!requestDefinitionValid && !domainDefinitionValid)
       ) {
-        await client.from('automation_executions').update({
-          status: 'failed',
-          failure_code: 'AUTOMATION_DEFINITION_INVALID',
-          completed_at: new Date().toISOString(),
-          locked_at: null,
-        }).eq('id', item.id)
-        summary.failed += 1
+        const outcome = await recordWorkerFailure(client, item, 'AUTOMATION_DEFINITION_INVALID')
+        summary[outcome] += 1
         continue
       }
 
@@ -411,34 +423,10 @@ export async function POST(request: Request) {
       else if (result.status === 'FAILED') summary.failed += 1
       else summary.skipped += 1
     } catch {
-      const { data: failureData, error: failureError } = await client.rpc(
-        'record_automation_worker_failure',
-        {
-          p_execution_id: item.id,
-          p_client_id: item.client_id,
-          p_failure_code: 'WORKER_INTERNAL_ERROR',
-        }
-      )
-
-      if (failureError || !isRecord(failureData)) {
-        summary.stateUpdateErrors += 1
-        continue
-      }
-
-      if (failureData.updated !== true) {
-        summary.skipped += 1
-      } else if (failureData.status === 'failed') {
-        summary.failed += 1
-      } else if (failureData.status === 'retry_scheduled') {
-        summary.retried += 1
-      } else {
-        summary.stateUpdateErrors += 1
-      }
+      const outcome = await recordWorkerFailure(client, item, 'WORKER_INTERNAL_ERROR')
+      summary[outcome] += 1
     }
   }
 
   return NextResponse.json(summary)
-}
-export async function GET(request: Request) {
-  return POST(request)
 }
