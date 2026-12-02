@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
-import { requirePlatformPermission } from '@/lib/platform/auth'
+import { requirePlatformPermission, PlatformAuthorizationError } from '@/lib/platform/auth'
 import {
   requireClientOperatorAccess,
   ClientOperatorAuthorizationError,
@@ -38,16 +38,21 @@ export async function POST(request: NextRequest) {
     const operator = await requireClientOperatorAccess(input.clientId, 'read')
     await assertClientOperationEnabled('ai_assistant', 'write')
 
+    const correlationId = randomUUID()
     const result = await generateWithAiCore({
       tenantId: input.clientId,
       userId: context.user.id,
+      correlationId,
       roles: [context.role, operator.accessLevel],
       prompt: input.prompt,
       ...(typeof input.conversationId === 'string' ? { conversationId: input.conversationId } : {}),
     })
 
-    return NextResponse.json({ ...result, correlationId: randomUUID() })
+    return NextResponse.json({ ...result, correlationId })
   } catch (error) {
+    if (error instanceof PlatformAuthorizationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status })
+    }
     if (error instanceof ClientOperatorAuthorizationError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
