@@ -90,6 +90,11 @@ export default async function ClientDetailPage({ params }: Props) {
         <Link href={`/clients/${clientId}/academy`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">
           Abrir Academy
         </Link>
+        {context.permissions.has('ai.use') && (
+          <Link href={`/clients/${clientId}/assistant`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800">
+            Assistente interno
+          </Link>
+        )}
       </div>
 
       <section className="space-y-4">
