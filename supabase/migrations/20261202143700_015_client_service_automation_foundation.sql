@@ -342,7 +342,7 @@ with check (
     join public.service_contracts sc on sc.id = cs.contract_id
     join public.client_organizations co on co.id = sc.client_id
     where cs.id = contract_service_id
-      and sc.client_id = client_id
+      and sc.client_id = client_service_requests.client_id
       and cs.status = 'active'
       and sc.status = 'active'
       and co.status = 'active'
@@ -378,7 +378,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
 
