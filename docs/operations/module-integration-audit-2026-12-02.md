@@ -74,3 +74,38 @@ As relações finais devem ser confirmadas com os requisitos funcionais e legais
 5. Validar cada módulo antes de o marcar como disponível no controlo operacional.
 
 **Regra:** nenhum módulo será marcado como disponível com base apenas na existência de um directório, uma página, uma tabela ou um teste com mocks.
+
+
+## Verificação da base de dados Supabase activa
+
+Inspecção directa do projecto Supabase activo em 2026-12-02:
+
+- Foram encontradas 7 tabelas no schema `public`: `platform_company`, `platform_admins`, `platform_products`, `platform_audit_logs`, `platform_permissions`, `platform_role_permissions` e `platform_operation_controls`.
+- Todas as 7 tabelas têm RLS activo.
+- Não foram encontradas tabelas operacionais de colaboradores, assiduidade, cursos, inscrições, facturas, incidentes, offshore, compliance ou processamento salarial no schema `public`.
+- A base de dados contém o controlo institucional e administrativo; não contém ainda a persistência operacional dos domínios listados nesta auditoria.
+- Foram confirmadas 15 migrações aplicadas, até à protecção do último administrador activo.
+
+Estado dos controlos operacionais consultados na base de dados:
+
+| Chave | Estado operacional | Estado de implementação |
+|---|---|---|
+| academy | disabled | in_development |
+| billing | disabled | in_development |
+| compliance | disabled | in_development |
+| incidents | disabled | in_development |
+| offshore | disabled | in_development |
+| workforce | disabled | in_development |
+| administrator_management | enabled | available |
+| audit_logging | enabled | available |
+| company_configuration | enabled | available |
+| identity_access | enabled | available |
+| platform_operations | enabled | available |
+
+Esta configuração está alinhada com a evidência de código: os domínios operacionais continuam desactivados e em desenvolvimento. **Não alterar estes estados para enabled antes de existir implementação e validação real.**
+
+## Alertas de segurança e operação observados
+
+- O Supabase Security Advisor reporta a protecção contra palavras-passe comprometidas como desactivada. Deve ser activada nas definições de Auth antes de produção e depois verificada.
+- O linter reporta dez índices ainda não utilizados. Não os remover automaticamente: a base de dados tem volume muito baixo e a utilização dos índices ainda não é representativa.
+- A existência de RLS nas sete tabelas institucionais não prova isolamento dos futuros dados operacionais; cada novo domínio precisará das suas próprias políticas e testes negativos de acesso entre organizações.
