@@ -501,4 +501,26 @@ $function$;
 revoke all on function private.claim_automation_executions(integer) from public, anon, authenticated;
 grant execute on function private.claim_automation_executions(integer) to service_role;
 
+-- Service catalogue entries are deliberately planned, never enabled by this migration.
+insert into public.service_catalog(service_key, display_name, description, availability, requires_approval)
+values
+  ('workforce','Workforce services','Contracted workforce administration and operational support.','planned',true),
+  ('payroll','Payroll services','Contracted payroll preparation, review and processing support.','planned',true),
+  ('academy','Academy services','Contracted training, learning and development services.','planned',true),
+  ('compliance','Compliance services','Contracted compliance monitoring and documentation services.','planned',true),
+  ('offshore','Offshore services','Contracted offshore workforce and operational support.','planned',true),
+  ('cv_builder','CV services','Professional CV preparation and document services.','planned',true),
+  ('integrations','Integration services','Contracted integration and data exchange services.','planned',true)
+on conflict (service_key) do nothing;
+
+insert into public.platform_operation_controls
+  (operation_key, display_name, description, operational_state, is_critical, implementation_state)
+values
+  ('payroll','Payroll','Payroll service operations remain unavailable until the full workflow is implemented and verified.','disabled',true,'in_development'),
+  ('cv_builder','CV Builder','CV service operations remain unavailable until the full workflow is implemented and verified.','disabled',false,'in_development'),
+  ('integrations','External integrations','External integrations remain unavailable until provider-specific connectors are implemented and verified.','disabled',true,'in_development'),
+  ('client_portal','Client portal','Client portal access remains unavailable until client identity and portal workflows are implemented and verified.','disabled',true,'in_development'),
+  ('automation_engine','Automation engine','Automation execution remains unavailable until the durable worker runtime and monitoring are implemented and verified.','disabled',true,'in_development')
+on conflict (operation_key) do nothing;
+
 -- No client, contract, request or automation rows are seeded with fictional data.
