@@ -44,7 +44,6 @@ function repository(overrides: Partial<AutomationEngineRepository> = {}) {
     createIfAbsent: vi.fn(async () => ({ record, created: true })),
     getById: vi.fn(async () => record),
     updateStatus: vi.fn(async () => undefined),
-    createApproval: vi.fn(async () => undefined),
     recordAttempt: vi.fn(async () => undefined),
     isApprovalApproved: vi.fn(async () => false),
   }
@@ -64,8 +63,13 @@ describe('AutomationEngine', () => {
     )
 
     expect(result.record.status).toBe('WAITING_APPROVAL')
-    expect(repo.createApproval).toHaveBeenCalledOnce()
-    expect(repo.createApproval).toHaveBeenCalledWith(expect.objectContaining({ requestedApprover: null }))
+    expect(repo.createIfAbsent).toHaveBeenCalledWith(
+      request,
+      expect.objectContaining({
+        approvalRequired: true,
+        approval: expect.objectContaining({ requestedApprover: null }),
+      })
+    )
     expect(repo.updateStatus).toHaveBeenCalledWith(
       request.tenantId,
       record.executionId,
@@ -96,7 +100,7 @@ describe('AutomationEngine', () => {
 
     expect(result.created).toBe(false)
     expect(result.record.status).toBe('SUCCEEDED')
-    expect(repo.createApproval).not.toHaveBeenCalled()
+    expect(repo.createIfAbsent).toHaveBeenCalledOnce()
   })
 
   it('records successful execution and persists its result', async () => {
