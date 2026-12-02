@@ -34,6 +34,7 @@ Antes de permitir tráfego, a configuração do AI Core terá de:
 4. Não adicionar `magestade-api` a `AI_OWNER_CONTEXT_ISSUERS`; a integração usa sempre `STANDARD`.
 5. Configurar políticas e instruções específicas do espaço Magestade. Na primeira fase, não disponibilizar ferramentas de escrita nem acções sensíveis.
 6. Configurar o URL base e, se o deployment estiver protegido, o bypass de servidor em variáveis de ambiente server-side.
+7. Confirmar que o espaço `magestade` não tem ferramentas registadas até existir uma matriz de permissões e aprovação específica; a primeira fase deve ser apenas conversacional, sem ferramentas nem efeitos laterais.
 
 A configuração efectiva do deployment AI Core e a saúde do endpoint ainda não foram verificadas. O código lê `AI_CORE_SPACE`, `AI_CONTEXT_ISSUER` e `AI_CONTEXT_AUDIENCE` exclusivamente do ambiente do servidor; não contém defaults que possam mascarar uma configuração incompleta. O código da integração corporativa não deve ser considerado operacional até a configuração do espaço/emissor ser aplicada e um teste autenticado de ponta a ponta passar.
 
@@ -41,7 +42,7 @@ A configuração efectiva do deployment AI Core e a saúde do endpoint ainda nã
 
 - O tenant e o actor são sempre determinados pela sessão e pelas atribuições verificadas no backend, nunca por valores confiados ao browser.
 - Segredos são guardados num secret manager; a base de dados guarda apenas uma referência opaca.
-- Cada operação usa correlation ID e idempotency key persistentes.
+- Cada pedido conversacional usa correlation ID; qualquer futura operação com efeitos laterais exige idempotency key persistente.
 - O worker executa apenas conectores registados e operações allowlisted.
 - Webhooks exigem validação criptográfica e protecção contra replay antes de entrarem na outbox.
 - Respostas externas são validadas antes de alterar registos internos.
@@ -51,4 +52,4 @@ A configuração efectiva do deployment AI Core e a saúde do endpoint ainda nã
 
 ## Próximo passo técnico
 
-Com o contrato oficial de API e autenticação de Marka Zion, implementar o adaptador concreto e os testes de contrato no pacote criado, ligar o adaptador ao worker allowlisted e validar o fluxo completo em sandbox. Até lá, o registry é apenas a fronteira de arquitectura; não representa uma integração activa.
+Próximo passo: provisionar e validar o espaço `magestade` e o emissor `magestade-api` no AI Core; depois executar um teste autenticado de ponta a ponta em sandbox, verificar quotas, auditoria e isolamento entre dois tenants, e só então propor a activação controlada. Até lá, o assistente continua bloqueado e não representa uma integração activa.
