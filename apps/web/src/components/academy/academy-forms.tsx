@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import type { FormEvent } from 'react'
 
 type EmployeeOption = { id: string; employeeNumber: string; name: string }
 
@@ -208,7 +209,7 @@ export function AcademyEnrolmentStatusControl({
 
   async function submit() {
     if (!nextStatus || saving) return
-    const progressValue = nextStatus === 'completed' ? 100 : nextStatus === 'in_progress' ? Number(nextProgress) : 0
+    const progressValue = nextStatus === 'completed' ? 100 : ['in_progress','withdrawn'].includes(nextStatus) ? Number(nextProgress) : 0
     if (!Number.isFinite(progressValue) || progressValue < 0 || progressValue > 99 && nextStatus === 'in_progress') {
       setError('O progresso em curso deve estar entre 0 e 99%.')
       return
