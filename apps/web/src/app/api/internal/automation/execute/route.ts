@@ -14,6 +14,8 @@ type ClaimedExecution = {
   client_id: string
   automation_id: string
   automation_version: number
+  attempt: number
+  max_attempts: number
 }
 
 function hasValidBearerToken(header: string | null, expected: string): boolean {
@@ -411,14 +413,24 @@ export async function POST(request: Request) {
       else if (result.status === 'FAILED') summary.failed += 1
       else summary.skipped += 1
     } catch {
+      const nextAttempt = Math.max(0, Number(item.attempt) || 0) + 1
+      const maxAttempts = Math.max(1, Number(item.max_attempts) || 1)
+      const exhausted = nextAttempt >= maxAttempts
+      const now = new Date()
+      const delayMs = Math.min(60 * 60 * 1000, 30_000 * 2 ** Math.min(nextAttempt - 1, 7))
+
       await client.from('automation_executions').update({
-        status: 'retry_scheduled',
-        next_attempt_at: new Date(Date.now() + 30_000).toISOString(),
+        status: exhausted ? 'failed' : 'retry_scheduled',
+        attempt: nextAttempt,
+        next_attempt_at: exhausted ? null : new Date(now.getTime() + delayMs).toISOString(),
         failure_code: 'WORKER_INTERNAL_ERROR',
         locked_at: null,
-        updated_at: new Date().toISOString(),
-      }).eq('id', item.id)
-      summary.retried += 1
+        completed_at: exhausted ? now.toISOString() : null,
+        updated_at: now.toISOString(),
+      }).eq('id', item.id).eq('client_id', item.client_id)
+
+      if (exhausted) summary.failed += 1
+      else summary.retried += 1
     }
   }
 
