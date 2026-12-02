@@ -54,7 +54,7 @@ describe('IntegrationConnectorRegistry', () => {
     const registry = new IntegrationConnectorRegistry()
     registry.register(connector())
     const listed = registry.list()
-    listed[0].capabilities.push('secrets.read')
+    ;(listed[0].capabilities as string[]).push('secrets.read')
     expect(registry.list()[0].capabilities).not.toContain('secrets.read')
   })
 })
