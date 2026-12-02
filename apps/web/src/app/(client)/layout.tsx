@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { getClientMembershipContext } from '@/lib/client/auth'
+import { LogoutButton } from '@/components/platform/logout-button'
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true },
@@ -26,7 +27,10 @@ export default async function ClientLayout({ children }: { children: ReactNode }
             <p className="text-sm font-semibold text-slate-950">Magestade Pura Digital</p>
             <p className="mt-1 text-xs text-slate-500">Área reservada do cliente</p>
           </div>
-          <p className="max-w-xs truncate text-xs text-slate-500">{context.user.email}</p>
+          <div className="flex items-center gap-4">
+            <p className="max-w-xs truncate text-xs text-slate-500">{context.user.email}</p>
+            <LogoutButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
