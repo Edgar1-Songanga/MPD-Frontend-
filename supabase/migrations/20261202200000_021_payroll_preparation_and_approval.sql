@@ -81,6 +81,7 @@ set search_path = ''
 as $function$
 declare
   v_period_status text;
+  v_period_currency char(3);
   v_actor uuid := (select auth.uid());
 begin
   if tg_op = 'INSERT' then
@@ -104,7 +105,7 @@ begin
       using errcode = '42501';
   end if;
 
-  select status into v_period_status
+  select status, currency_code into v_period_status, v_period_currency
   from public.client_payroll_periods
   where id = new.payroll_period_id
     and client_id = new.client_id;
@@ -112,6 +113,11 @@ begin
   if v_period_status is null or v_period_status <> 'draft' then
     raise exception 'Payroll items can only be changed while the parent period is draft'
       using errcode = '42501';
+  end if;
+
+  if new.currency_code <> v_period_currency then
+    raise exception 'Payroll item currency must match the parent period currency'
+      using errcode = '22023';
   end if;
 
   if new.status <> 'draft' then
