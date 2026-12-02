@@ -39,16 +39,17 @@ export async function POST(request: NextRequest) {
     await assertClientOperationEnabled('ai_assistant', 'write')
 
     const correlationId = randomUUID()
+    const conversationId = typeof input.conversationId === 'string' ? input.conversationId : randomUUID()
     const result = await generateWithAiCore({
       tenantId: input.clientId,
       userId: context.user.id,
       correlationId,
       roles: [context.role, operator.accessLevel],
       prompt: input.prompt,
-      ...(typeof input.conversationId === 'string' ? { conversationId: input.conversationId } : {}),
+      conversationId,
     })
 
-    return NextResponse.json({ ...result, correlationId })
+    return NextResponse.json({ ...result, correlationId, conversationId })
   } catch (error) {
     if (error instanceof PlatformAuthorizationError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
