@@ -1,10 +1,11 @@
 import 'server-only'
 
-import { createHmac, randomUUID } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 
 export interface AiCoreChatInput {
   tenantId: string
   userId: string
+  correlationId: string
   roles: readonly string[]
   prompt: string
   conversationId?: string
@@ -59,7 +60,6 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
     accessLevel: 'STANDARD',
   })
   const signature = createHmac('sha256', signingSecret).update(payload).digest('base64url')
-  const correlationId = randomUUID()
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 30000)
 
@@ -71,7 +71,7 @@ export async function generateWithAiCore(input: AiCoreChatInput): Promise<AiCore
         'content-type': 'application/json',
         'x-ai-core-key': apiKey,
         'x-ai-context-token': payload + '.' + signature,
-        'x-correlation-id': correlationId,
+        'x-correlation-id': input.correlationId,
         ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
       },
       body: JSON.stringify({
