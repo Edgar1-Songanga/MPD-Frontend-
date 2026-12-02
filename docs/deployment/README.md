@@ -11,7 +11,7 @@
 - Migrações aplicadas: 001–014 (duas migrações têm prefixo 014, com timestamps distintos).
 - Migrações pendentes: 015–026.
 - O schema público activo contém apenas as sete tabelas do núcleo institucional. As tabelas de clientes, workforce, payroll, academy, automação e restantes domínios ainda não existem no ambiente activo.
-- Por isso, os fluxos dependentes das migrações 015–025 não estão prontos para produção e os respectivos controlos operacionais permanecem desactivados.
+- Por isso, os fluxos dependentes das migrações 015–026 não estão prontos para produção e os respectivos controlos operacionais permanecem desactivados.
 
 Não declarar a plataforma operacional apenas porque o build passa. O CI valida o código; não substitui testes contra a base de dados real, autenticação, isolamento entre clientes e fluxos completos.
 
@@ -24,7 +24,7 @@ Quando os bloqueios de produção forem resolvidos:
 - Repositório Git: `Edgar1-Songanga/MPD-Frontend-`.
 - Branch de produção: `main`.
 - Usar primeiro um Preview Deployment a partir da branch de trabalho; não promover a produção antes dos testes de aceitação.
-- Confirmar que o Vercel instala as dependências do workspace pnpm a partir do lockfile da raiz.
+- O repositório ainda não contém lockfile pnpm versionado. O CI usa `pnpm install --no-frozen-lockfile`, pelo que a resolução de dependências ainda não é reproduzível. Gerar e versionar `pnpm-lock.yaml` antes de ligar o repositório ao Vercel.
 - Não criar um projecto de produção nem fazer deploy de produção enquanto as migrações e os testes de aceitação estiverem pendentes.
 
 ## Variáveis necessárias
@@ -64,7 +64,7 @@ Quando o URL de Preview/Production estiver definido:
 
 ## Validação antes de publicar
 
-Executar no repositório:
+Actualmente o CI instala com `pnpm install --no-frozen-lockfile` porque o repositório não tem lockfile. Antes do release, gerar e versionar `pnpm-lock.yaml`; depois exigir instalação congelada:
 
 ```bash
 pnpm install --frozen-lockfile
