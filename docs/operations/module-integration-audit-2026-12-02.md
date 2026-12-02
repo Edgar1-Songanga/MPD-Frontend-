@@ -415,3 +415,8 @@ O AI Core actualmente documenta os espaços `zion` e `marka` e os emissores `zio
 
 
 A interface de conversa foi preparada no workspace do cliente e só aparece a utilizadores com `ai.use`; também verifica o controlo de escrita antes de renderizar o chat. A rota e a página continuam indisponíveis enquanto o controlo estiver desactivado. O teste SQL da migração 024 confirmou a permissão do Owner e o estado `disabled / in_development`; a transacção foi revertida.
+
+
+### Agendamento e deployment
+
+Foi inspeccionado o contexto das duas contas Vercel ligadas. Nenhum projecto Vercel está actualmente ligado ao repositório corporativo `MPD-Frontend-`. Por isso, não foi criado `vercel.json` de cron nem configurado um agendador por suposição: primeiro é necessário ligar o repositório ao projecto Vercel correcto, confirmar a raiz de aplicação (`apps/web`) e verificar as variáveis server-side. Os endpoints do worker aceitam invocação autenticada, mas não há execução agendada efectiva enquanto o projecto, `CRON_SECRET`/`AUTOMATION_WORKER_SECRET` e o controlo operacional não estiverem configurados.
