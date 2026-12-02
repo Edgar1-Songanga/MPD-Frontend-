@@ -346,3 +346,10 @@ Teste transaccional:
 - Viewer do cliente consultou o programa, mas não conseguiu alterar a inscrição.
 - Criador do programa foi derivado da sessão autenticada.
 - Toda a transacção foi revertida.
+
+
+### Automação de eventos dos domínios geridos
+
+A migração 023 acrescenta definições versionadas para eventos de Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações. O worker valida o módulo, tipo de evento e aggregate type contra uma allowlist; só depois executa o handler de notificação. O handler consulta apenas o registo necessário, filtra estados relevantes e notifica operadores atribuídos e membros do cliente com papéis autorizados. CV e Integrações ficam limitados aos operadores, sem expor detalhes sensíveis no texto da notificação.
+
+O comportamento é idempotente por execução e destinatário. Eventos sem relevância operacional (por exemplo, rubricas individuais de Payroll ou programa ainda em rascunho) terminam sem notificação, evitando ruído. Nenhum destes handlers calcula salários, altera estado de conformidade, movimenta documentos, emite certificados ou executa integrações externas.
