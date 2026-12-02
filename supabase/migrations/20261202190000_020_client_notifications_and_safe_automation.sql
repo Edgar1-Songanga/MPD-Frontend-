@@ -29,7 +29,9 @@ create policy client_notifications_mark_read_recipient
 on public.client_notifications for update to authenticated
 using (recipient_user_id = (select auth.uid()))
 with check (recipient_user_id = (select auth.uid()));
-grant select, update on public.client_notifications to authenticated;
+grant select on public.client_notifications to authenticated;
+revoke update on public.client_notifications from authenticated;
+grant update (read_at) on public.client_notifications to authenticated;
 grant all on public.client_notifications to service_role;
 
 -- These automations create durable in-app notices only. They do not send email,
