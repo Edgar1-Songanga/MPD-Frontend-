@@ -447,18 +447,14 @@ grant all on public.automation_definitions, public.automation_executions,
 
 grant usage on schema private to service_role;
 
+grant usage on schema private to service_role;
+
 create or replace function private.claim_automation_outbox(p_limit integer default 25)
 returns setof public.automation_outbox
-language plpgsql
+language sql
 security definer
 set search_path = ''
-as $$
-begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'Service role required' using errcode = '42501';
-  end if;
-
-  return query
+as $function$
   with candidates as (
     select o.id
     from public.automation_outbox o
@@ -473,23 +469,16 @@ begin
   from candidates c
   where o.id = c.id
   returning o.*;
-end;
-$$;
+$function$;
 revoke all on function private.claim_automation_outbox(integer) from public, anon, authenticated;
 grant execute on function private.claim_automation_outbox(integer) to service_role;
 
 create or replace function private.claim_automation_executions(p_limit integer default 25)
 returns setof public.automation_executions
-language plpgsql
+language sql
 security definer
 set search_path = ''
-as $$
-begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'Service role required' using errcode = '42501';
-  end if;
-
-  return query
+as $function$
   with candidates as (
     select e.id
     from public.automation_executions e
@@ -505,8 +494,7 @@ begin
   from candidates c
   where e.id = c.id
   returning e.*;
-end;
-$$;
+$function$;
 revoke all on function private.claim_automation_executions(integer) from public, anon, authenticated;
 grant execute on function private.claim_automation_executions(integer) to service_role;
 
