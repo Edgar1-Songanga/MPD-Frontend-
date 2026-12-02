@@ -353,3 +353,21 @@ Teste transaccional:
 A migração 023 acrescenta definições versionadas para eventos de Workforce, Payroll, Academy, Compliance, Offshore, CV e Integrações. O worker valida o módulo, tipo de evento e aggregate type contra uma allowlist; só depois executa o handler de notificação. O handler consulta apenas o registo necessário, filtra estados relevantes e notifica operadores atribuídos e membros do cliente com papéis autorizados. CV e Integrações ficam limitados aos operadores, sem expor detalhes sensíveis no texto da notificação.
 
 O comportamento é idempotente por execução e destinatário. Eventos sem relevância operacional (por exemplo, rubricas individuais de Payroll ou programa ainda em rascunho) terminam sem notificação, evitando ruído. Nenhum destes handlers calcula salários, altera estado de conformidade, movimenta documentos, emite certificados ou executa integrações externas.
+
+
+### Payroll — preparação e aprovação com segregação de funções
+
+Foi acrescentada a camada inicial de operação Payroll para cada cliente:
+- criação e consulta de períodos por cliente;
+- criação de rubricas por colaborador, usando montantes inteiros em unidades monetárias mínimas (bigint no banco; strings na API para evitar perda de precisão);
+- validação de que colaborador e período pertencem ao mesmo cliente;
+- bloqueio de alteração de rubricas fora do estado draft;
+- transições draft → review e review → approved, com possibilidade de devolver a draft ou cancelar;
+- aprovação obrigatoriamente feita por operador diferente daquele que criou o período;
+- registo de auditoria com actor e correlation ID.
+
+A migração 021 foi testada em conjunto com as migrações 015–020 dentro de uma única transacção revertida. O teste criou um período e uma rubrica, confirmou que o preparador não consegue aprovar o próprio período, confirmou a aprovação por segundo operador, tentou uma alteração directa de estado por utilizador authenticated (bloqueada por privilégios de coluna/tabela) e verificou cinco entradas de auditoria. Resultado: aprovado pelo segundo operador; nenhuma alteração persistida porque o teste terminou em ROLLBACK.
+
+A importação TypeScript de FormEvent é explícita (import type { FormEvent } from 'react') e os três formulários usam FormEvent<HTMLFormElement>. O workflow CI do commit be754433c631d8829832e503ea872718c29fb3f3 terminou com sucesso (run 360).
+
+Limites deliberados desta fase: não há ainda cálculo de salário bruto/líquido, imposto, INSS, benefícios, regras legais por jurisdição, fecho contabilístico, ficheiros bancários ou execução de pagamentos. Não activar Payroll até validar legislação aplicável, fórmulas com especialista local, controlos de reconciliação e testes de ponta a ponta. A aprovação de um período não equivale a pagamento.
