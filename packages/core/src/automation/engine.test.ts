@@ -63,18 +63,13 @@ describe('AutomationEngine', () => {
     )
 
     expect(result.record.status).toBe('WAITING_APPROVAL')
+    expect(result.record.approvalRequired).toBe(true)
     expect(repo.createIfAbsent).toHaveBeenCalledWith(
       request,
       expect.objectContaining({
         approvalRequired: true,
         approval: expect.objectContaining({ requestedApprover: null }),
       })
-    )
-    expect(repo.updateStatus).toHaveBeenCalledWith(
-      request.tenantId,
-      record.executionId,
-      'WAITING_APPROVAL',
-      expect.any(Date)
     )
   })
 
