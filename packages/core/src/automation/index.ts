@@ -63,11 +63,17 @@ export interface AutomationApprovalRequest {
   requestedAt: Date
 }
 
+export interface AutomationExecutionCreateOptions {
+  approvalRequired: boolean
+  /** Persist the approval row in the same transaction as the execution. */
+  approval?: Omit<AutomationApprovalRequest, 'executionId'>
+}
+
 export interface AutomationExecutionRepository {
-  /** Must enforce uniqueness for (tenantId, automationId, idempotencyKey). */
+  /** Must atomically enforce idempotency and persist any required approval gate. */
   createIfAbsent(
     request: AutomationExecutionRequest,
-    approvalRequired?: boolean
+    options: AutomationExecutionCreateOptions
   ): Promise<{ record: AutomationExecutionRecord; created: boolean }>
   getById(tenantId: string, executionId: string): Promise<AutomationExecutionRecord | null>
   updateStatus(
