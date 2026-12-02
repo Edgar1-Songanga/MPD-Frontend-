@@ -34,7 +34,7 @@ export default async function ClientServiceRequestsPage() {
     }
 
     clientIds = (assignments ?? []).map((item: { client_id: string }) => item.client_id)
-    if (clientIds.length === 0) {
+    if (clientIds && clientIds.length === 0) {
       return (
         <section className="space-y-3">
           <h1 className="text-2xl font-semibold text-slate-950">Pedidos de serviço</h1>
