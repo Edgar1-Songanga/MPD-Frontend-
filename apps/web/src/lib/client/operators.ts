@@ -71,3 +71,34 @@ export async function requireClientOperatorAccess(
     accessLevel: level as 'read' | 'operate' | 'approve',
   }
 }
+
+export class ClientOperationUnavailableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ClientOperationUnavailableError'
+  }
+}
+
+export async function assertClientOperationEnabled(
+  operationKey: string,
+  access: 'read' | 'write'
+) {
+  const service = createServiceClient() as unknown as SupabaseClient<any>
+  const { data, error } = await service
+    .from('platform_operation_controls')
+    .select('operational_state, implementation_state, maintenance_message')
+    .eq('operation_key', operationKey)
+    .maybeSingle()
+
+  if (error || !data) {
+    throw new ClientOperationUnavailableError('This operation is not registered or available')
+  }
+  if (data.implementation_state !== 'available') {
+    throw new ClientOperationUnavailableError('This operation is not yet validated')
+  }
+  if (data.operational_state === 'enabled') return data
+  if (data.operational_state === 'read_only' && access === 'read') return data
+  throw new ClientOperationUnavailableError(
+    data.maintenance_message || 'This operation is currently unavailable'
+  )
+}
