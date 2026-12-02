@@ -301,3 +301,10 @@ Teste de segurança das notificações: o destinatário consultou a sua notifica
 
 
 Os endpoints de dispatch e execução também aceitam GET autenticado, compatível com invocação por agendador gerido que envie Authorization: Bearer CRON_SECRET. A configuração efectiva do cron, a variável secreta e o estado operacional continuam pendentes; os endpoints não são chamados automaticamente enquanto esses elementos não estiverem configurados.
+
+
+### Workforce — ciclo de vida do colaborador
+
+A página operacional agora permite alterar o estado do colaborador com base numa matriz explícita: draft → active; active → on_leave/suspended/terminated; on_leave → active/suspended/terminated; suspended → active/terminated; terminated é final. Isto fecha o bloqueio em que os registos eram criados como draft, mas não existia controlo visual para os activar e, consequentemente, habilitar a assiduidade.
+
+Teste transaccional: operador atribuído criou colaborador em draft; o registo de assiduidade foi bloqueado; após activar o colaborador, a assiduidade foi aceite; em estado on_leave, uma marcação present foi bloqueada e leave foi aceite; membro viewer não consultou nem inseriu registos Workforce. Foram gerados cinco registos de auditoria. Tudo foi revertido.
