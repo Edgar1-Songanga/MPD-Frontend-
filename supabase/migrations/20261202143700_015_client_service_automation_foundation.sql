@@ -288,6 +288,25 @@ $$;
 revoke all on function private.is_active_client_member(uuid) from public, anon;
 grant execute on function private.is_active_client_member(uuid) to authenticated;
 
+create or replace function private.can_submit_client_request(p_client_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.client_memberships cm
+    where cm.client_id = p_client_id
+      and cm.user_id = (select auth.uid())
+      and cm.status = 'active'
+      and cm.role in ('owner','admin','approver')
+  )
+$function$;
+revoke all on function private.can_submit_client_request(uuid) from public, anon;
+grant execute on function private.can_submit_client_request(uuid) to authenticated;
+
 create or replace function private.has_client_operator_access(
   p_client_id uuid,
   p_required_level text default 'read'
@@ -405,7 +424,7 @@ for select to authenticated using (
 create policy client_service_requests_create_scoped on public.client_service_requests
 for insert to authenticated with check (
   requested_by = (select auth.uid())
-  and private.is_active_client_member(client_id)
+  and private.can_submit_client_request(client_id)
   and exists (
     select 1
     from public.contract_services cs
