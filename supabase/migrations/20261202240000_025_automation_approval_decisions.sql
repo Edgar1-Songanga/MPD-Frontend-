@@ -81,7 +81,7 @@ begin
     and coa.operator_user_id = p_actor_user_id
     and coa.status = 'active';
 
-  if not coalesce(v_is_manager,false) and v_access_level <> 'approve' then
+  if not coalesce(v_is_manager,false) and coalesce(v_access_level,'') <> 'approve' then
     raise exception 'An active approval assignment is required for this client' using errcode = '42501';
   end if;
 
