@@ -3,11 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    },
+    "./database.types": {
+      "types": "./src/database.types.ts",
+      "import": "./src/database.types.ts"
+    }
+  },
   "scripts": {
-    "db:push": "prisma db push",
-    "db:seed": "node prisma/seed.ts",
+    "build": "prisma generate",
+    "db:push": "node -e \"console.error('Blocked: use reviewed Supabase migrations.'); process.exit(1)\"",
+    "db:seed": "node -e \"console.error('Blocked: automatic seed execution is disabled.'); process.exit(1)\"",
     "db:studio": "prisma studio",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "node -e \"console.error('Blocked: use the reviewed Supabase migration workflow.'); process.exit(1)\""
   },
   "dependencies": {
     "@prisma/client": "^5.8.0"

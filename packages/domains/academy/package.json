@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@magestade/core": "*",
-    "@magestade/db": "*",
-    "@magestade/types": "*"
+    "@magestade/core": "workspace:*",
+    "@magestade/db": "workspace:*",
+    "@magestade/types": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.3.3"

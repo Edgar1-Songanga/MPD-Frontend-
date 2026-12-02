@@ -2,6 +2,8 @@ export interface RequestContext {
   tenantId: string
   userId: string
   userEmail: string
+  // These arrays must be populated from trusted server-side records only.
+  // Never copy role or permission claims directly from a browser request.
   userRoles: string[]
   permissions: string[]
   traceId: string
@@ -16,7 +18,7 @@ export interface DomainEvent {
   type: string
   aggregateId: string
   aggregateType: string
-  data: Record<string, any>
+  data: Record<string, unknown>
   timestamp: Date
   version: number
   causedBy: string

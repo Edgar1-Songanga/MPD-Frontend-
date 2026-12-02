@@ -1,30 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requirePlatformPermission } from '@/lib/platform/auth'
+import { assertSameOrigin } from '@/lib/platform/csrf'
+import { assertPlatformOperation } from '@/lib/platform/operations'
+import { platformApiError } from '@/lib/platform/api-error'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    // TODO: Fetch from database
-    const employees = []
-    return NextResponse.json(employees)
-  } catch (error) {
+    await requirePlatformPermission('workforce.read')
+    await assertPlatformOperation('workforce', 'read')
+
     return NextResponse.json(
-      { error: 'Failed to fetch employees' },
-      { status: 500 }
+      { error: 'Workforce persistence is not yet implemented for this operation' },
+      { status: 501 }
     )
+  } catch (error) {
+    return platformApiError(error)
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    // TODO: Create employee using use case
+    assertSameOrigin(request)
+    await requirePlatformPermission('workforce.manage')
+    await assertPlatformOperation('workforce', 'write')
+
     return NextResponse.json(
-      { id: 'new-emp', ...body },
-      { status: 201 }
+      { error: 'Workforce persistence is not yet implemented for this operation' },
+      { status: 501 }
     )
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to create employee' },
-      { status: 500 }
-    )
+    return platformApiError(error)
   }
 }

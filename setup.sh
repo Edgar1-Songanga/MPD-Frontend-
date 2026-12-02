@@ -1,55 +1,44 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-echo "🚀 MAGESTADE PURA DIGITAL - Setup"
-echo ""
-echo "Nota: Payroll OS é instalado SEPARADAMENTE"
-echo ""
+set -Eeuo pipefail
 
-# 1. Check prerequisites
-echo "📋 Verificando requisitos..."
-if ! command -v node &> /dev/null; then
-    echo "❌ Node.js não está instalado"
-    exit 1
+echo "Magestade Pura Digital — ambiente de desenvolvimento"
+echo
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Erro: instala Node.js 20 ou superior."
+  exit 1
 fi
 
-if ! command -v docker &> /dev/null; then
-    echo "❌ Docker não está instalado"
-    exit 1
+NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
+if [ "$NODE_MAJOR" -lt 20 ]; then
+  echo "Erro: esta plataforma requer Node.js 20 ou superior."
+  exit 1
 fi
 
-# 2. Install dependencies
-echo "📦 Instalando dependências..."
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "Erro: instala pnpm 8 ou superior."
+  exit 1
+fi
+
+echo "A instalar dependências..."
 pnpm install
 
-# 3. Setup environment
-echo "⚙️ Configurando ambiente..."
 if [ ! -f .env.local ]; then
-    cp .env.example .env.local
-    echo "✓ Criado .env.local (edita com teus valores)"
+  if [ ! -f .env.example ]; then
+    echo "Erro: .env.example não foi encontrado."
+    exit 1
+  fi
+  cp .env.example .env.local
+  echo "Foi criado .env.local. Configura os valores antes de iniciar a aplicação."
 fi
 
-# 4. Start services
-echo "🐳 Iniciando serviços..."
-docker-compose up -d
-
-# 5. Wait for services
-echo "⏳ Aguardando serviços..."
-sleep 10
-
-# 6. Setup database
-echo "🗄️ Configurando database..."
-pnpm db:push
-pnpm db:seed
-
-echo ""
-echo "✅ Setup completo!"
-echo ""
-echo "Próximos passos:"
-echo "  1. Edita .env.local com teus valores"
-echo "  2. Roda: pnpm dev"
-echo "  3. Acede: http://localhost:3000"
-echo ""
-echo "ℹ️ Payroll OS:"
-echo "  - É um sistema SEPARADO"
-echo "  - Integra via API REST"
-echo "  - Configura a variável PAYROLL_API_URL no .env.local"
+echo
+echo "Dependências instaladas."
+echo "Antes de executar pnpm dev:"
+echo "  1. Configura as variáveis necessárias em .env.local."
+echo "  2. Confirma que o projecto e a base de dados apontam para o ambiente correcto."
+echo "  3. Aplica migrações revistas através do processo de migração aprovado."
+echo
+echo "Este script não inicia serviços, não altera o esquema da base de dados"
+echo "e não insere dados de demonstração automaticamente."

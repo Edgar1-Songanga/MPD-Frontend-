@@ -1,28 +1,23 @@
 {
   "name": "magestade-pura-digital",
   "version": "0.1.0",
-  "description": "Enterprise Workforce & Business Operating System Platform (Main Platform - Payroll OS is separate)",
+  "description": "Enterprise business operations platform",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=20.0.0",
-    "pnpm": ">=8.0.0"
+    "node": ">=20.9.0",
+    "pnpm": ">=9.0.0"
   },
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
     "start": "turbo run start",
-    "lint": "turbo run lint",
-    "format": "turbo run format",
     "test": "turbo run test",
-    "test:cov": "turbo run test:cov",
-    "test:e2e": "turbo run test:e2e",
-    "db:push": "cd packages/db && pnpm prisma db push",
-    "db:seed": "cd packages/db && pnpm prisma db seed",
+    "db:push": "echo 'Blocked: use reviewed migrations; db push is not an approved deployment path.' && exit 1",
+    "db:seed": "echo 'Blocked: production seed execution is disabled.' && exit 1",
     "db:studio": "cd packages/db && pnpm prisma studio",
-    "db:migrate": "cd packages/db && pnpm prisma migrate dev",
-    "gen:domain": "node tools/cli/index.ts gen:domain",
-    "gen:migration": "node tools/cli/index.ts gen:migration",
+    "db:migrate": "echo 'Use the reviewed Supabase migration workflow; do not run Prisma migrate against the managed platform database.' && exit 1",
     "setup": "bash setup.sh"
   },
   "workspaces": [
