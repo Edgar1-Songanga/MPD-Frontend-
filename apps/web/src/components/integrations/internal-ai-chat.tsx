@@ -67,7 +67,7 @@ export function InternalAiChat({ clientId }: { clientId: string }) {
     <section className="space-y-4">
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold text-slate-950">Assistente interno</h2>
-        <p className="mt-1 text-xs text-slate-500">As respostas são apoio informativo. Não executa alterações, aprovações, pagamentos ou decisões operacionais.</p>
+        <p className="mt-1 text-xs text-slate-500">Esta interface não concede permissões de escrita na plataforma. As respostas são apoio informativo e não substituem aprovação ou validação operacional.</p>
       </div>
 
       <div className="min-h-[280px] space-y-3 rounded-xl border border-slate-200 bg-white p-5" role="log" aria-live="polite" aria-label="Conversa com o assistente">
