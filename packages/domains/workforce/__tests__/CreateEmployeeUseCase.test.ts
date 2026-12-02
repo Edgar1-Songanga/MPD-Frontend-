@@ -4,9 +4,9 @@ import type { RequestContext, PermissionService } from '@magestade/core'
 
 function context(): RequestContext {
   return {
-    tenantId: 'company-1',
+    tenantId: 'client-1',
     userId: 'user-1',
-    userEmail: 'admin@example.test',
+    userEmail: 'operator@example.test',
     userRoles: [],
     permissions: [],
     traceId: 'trace-1',
@@ -17,21 +17,23 @@ function context(): RequestContext {
   }
 }
 
+const validInput = {
+  employeeNumber: 'EMP-001',
+  startDate: '2026-12-01',
+  firstName: 'Ana',
+  lastName: 'Silva',
+  email: 'ana@example.test',
+  phone: '+244900000000',
+  department: 'Operations',
+  jobTitle: 'Coordinator',
+}
+
 describe('CreateEmployeeUseCase', () => {
-  it('checks permission, persists with tenant context and publishes a correlated event', async () => {
+  it('checks permission, persists with client context and publishes a minimal correlated event', async () => {
     const employee = {
       id: 'employee-1',
-      clientId: 'company-1',
-      employeeNumber: 'EMP-001',
-      startDate: '2026-12-01',
-      employeeNumber: 'EMP-001',
-      startDate: '2026-12-01',
-      firstName: 'Ana',
-      lastName: 'Silva',
-      email: 'ana@example.test',
-      phone: '+244900000000',
-      department: 'Operations',
-      jobTitle: 'Coordinator',
+      clientId: 'client-1',
+      ...validInput,
     }
     const employeeService = {
       createEmployee: vi.fn().mockResolvedValue(employee),
@@ -41,20 +43,8 @@ describe('CreateEmployeeUseCase', () => {
       checkPermission: vi.fn().mockResolvedValue(true),
     } as unknown as PermissionService
 
-    const useCase = new CreateEmployeeUseCase(
-      employeeService,
-      eventBus,
-      permissionService
-    )
-
-    const result = await useCase.execute(context(), {
-      firstName: 'Ana',
-      lastName: 'Silva',
-      email: 'ana@example.test',
-      phone: '+244900000000',
-      department: 'Operations',
-      jobTitle: 'Coordinator',
-    })
+    const useCase = new CreateEmployeeUseCase(employeeService, eventBus, permissionService)
+    const result = await useCase.execute(context(), validInput)
 
     expect(permissionService.checkPermission).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1' }),
@@ -62,22 +52,19 @@ describe('CreateEmployeeUseCase', () => {
       'workforce'
     )
     expect(employeeService.createEmployee).toHaveBeenCalledWith({
-      clientId: 'company-1',
-      employeeNumber: 'EMP-001',
-      startDate: '2026-12-01',
-      firstName: 'Ana',
-      lastName: 'Silva',
-      email: 'ana@example.test',
-      phone: '+244900000000',
-      department: 'Operations',
-      jobTitle: 'Coordinator',
+      clientId: 'client-1',
+      ...validInput,
     })
     expect(eventBus.publish).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'workforce.employee.created',
         aggregateId: 'employee-1',
         correlationId: 'correlation-1',
-        data: expect.objectContaining({ clientId: 'company-1', employeeNumber: 'EMP-001' }),
+        data: {
+          employeeId: 'employee-1',
+          clientId: 'client-1',
+          employeeNumber: 'EMP-001',
+        },
       })
     )
     expect(result).toEqual(employee)
@@ -90,21 +77,9 @@ describe('CreateEmployeeUseCase', () => {
       checkPermission: vi.fn().mockResolvedValue(false),
     } as unknown as PermissionService
 
-    const useCase = new CreateEmployeeUseCase(
-      employeeService,
-      eventBus,
-      permissionService
-    )
+    const useCase = new CreateEmployeeUseCase(employeeService, eventBus, permissionService)
 
-    await expect(useCase.execute(context(), {
-      firstName: 'Ana',
-      lastName: 'Silva',
-      email: 'ana@example.test',
-      phone: '+244900000000',
-      department: 'Operations',
-      jobTitle: 'Coordinator',
-    })).rejects.toThrow('cannot manage workforce')
-
+    await expect(useCase.execute(context(), validInput)).rejects.toThrow('cannot manage workforce')
     expect(employeeService.createEmployee).not.toHaveBeenCalled()
     expect(eventBus.publish).not.toHaveBeenCalled()
   })
@@ -116,21 +91,29 @@ describe('CreateEmployeeUseCase', () => {
       checkPermission: vi.fn().mockResolvedValue(true),
     } as unknown as PermissionService
 
-    const useCase = new CreateEmployeeUseCase(
-      employeeService,
-      eventBus,
-      permissionService
-    )
+    const useCase = new CreateEmployeeUseCase(employeeService, eventBus, permissionService)
 
     await expect(useCase.execute(context(), {
+      ...validInput,
       firstName: '',
-      lastName: 'Silva',
       email: 'not-an-email',
-      phone: '+244900000000',
-      department: 'Operations',
-      jobTitle: 'Coordinator',
     })).rejects.toThrow()
 
+    expect(employeeService.createEmployee).not.toHaveBeenCalled()
+  })
+
+  it('rejects invalid calendar dates', async () => {
+    const employeeService = { createEmployee: vi.fn() }
+    const eventBus = { publish: vi.fn() }
+    const permissionService = {
+      checkPermission: vi.fn().mockResolvedValue(true),
+    } as unknown as PermissionService
+    const useCase = new CreateEmployeeUseCase(employeeService, eventBus, permissionService)
+
+    await expect(useCase.execute(context(), {
+      ...validInput,
+      startDate: '2026-02-30',
+    })).rejects.toThrow()
     expect(employeeService.createEmployee).not.toHaveBeenCalled()
   })
 })
