@@ -663,6 +663,20 @@ $function$;
 revoke all on function public.claim_automation_executions(integer) from public, anon, authenticated;
 grant execute on function public.claim_automation_executions(integer) to service_role;
 
+insert into public.platform_permissions(permission_key,resource,action,description,is_sensitive)
+values
+  ('clients.read','clients','read','View client organisations and assigned workspaces.',false),
+  ('clients.manage','clients','manage','Create and manage client organisations, assignments and service contracts.',true)
+on conflict (permission_key) do nothing;
+
+insert into public.platform_role_permissions(role,permission_key)
+values
+  ('owner','clients.read'),
+  ('admin','clients.read'),
+  ('support','clients.read'),
+  ('owner','clients.manage')
+on conflict do nothing;
+
 -- Service catalogue entries are deliberately planned, never enabled by this migration.
 insert into public.service_catalog(service_key, display_name, description, availability, requires_approval)
 values
