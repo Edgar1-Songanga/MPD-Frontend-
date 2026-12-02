@@ -385,6 +385,7 @@ with check (
 
 grant select, insert, update on public.client_employees,
   public.client_attendance_entries to authenticated;
+grant all on public.client_employees, public.client_attendance_entries to service_role;
 revoke delete on public.client_employees, public.client_attendance_entries from authenticated;
 
 -- No employee, attendance or payroll data is seeded by this migration.
