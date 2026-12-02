@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ClientServiceRequestForm } from '@/components/client/client-service-request-form'
 import { createClient } from '@/lib/supabase/server'
 import {
   assertClientPortalEnabled,
@@ -34,7 +35,7 @@ export default async function ClientHomePage() {
 
   const client = await createClient() as any
   const clientIds = context.workspaces.map((workspace) => workspace.id)
-  const [{ data: contracts, error: contractsError }, { data: requests, error: requestsError }] =
+  const [{ data: contracts, error: contractsError }, { data: requests, error: requestsError }, { data: contractServices, error: contractServicesError }, { data: catalogue, error: catalogueError }] =
     await Promise.all([
       client
         .from('service_contracts')
@@ -47,9 +48,17 @@ export default async function ClientHomePage() {
         .in('client_id', clientIds)
         .order('created_at', { ascending: false })
         .limit(20),
+      client
+        .from('contract_services')
+        .select('id, contract_id, service_key, status')
+        .eq('status', 'active'),
+      client
+        .from('service_catalog')
+        .select('service_key, display_name, availability')
+        .eq('availability', 'available'),
     ])
 
-  if (contractsError || requestsError) {
+  if (contractsError || requestsError || contractServicesError || catalogueError) {
     return (
       <section className="rounded-xl border border-amber-200 bg-white p-6">
         <h1 className="text-lg font-semibold text-slate-950">Não foi possível carregar os serviços</h1>
@@ -59,6 +68,23 @@ export default async function ClientHomePage() {
   }
 
   const workspaceName = new Map(context.workspaces.map((workspace) => [workspace.id, workspace.displayName]))
+  const activeContracts = (contracts ?? []).filter((contract: any) => contract.status === 'active')
+  const activeContractIds = new Set(activeContracts.map((contract: any) => contract.id))
+  const availableServiceKeys = new Set((catalogue ?? []).map((service: any) => service.service_key))
+  const requestableServices = (contractServices ?? [])
+    .filter((item: any) => item.status === 'active' && activeContractIds.has(item.contract_id) && availableServiceKeys.has(item.service_key))
+    .map((item: any) => {
+      const contract = activeContracts.find((candidate: any) => candidate.id === item.contract_id)
+      const service = (catalogue ?? []).find((candidate: any) => candidate.service_key === item.service_key)
+      return {
+        id: item.id,
+        clientId: contract.client_id,
+        clientName: workspaceName.get(contract.client_id) ?? 'Organização',
+        contractNumber: contract.contract_number,
+        serviceKey: item.service_key,
+        serviceName: service.display_name,
+      }
+    })
 
   return (
     <section className="space-y-8">
@@ -76,6 +102,14 @@ export default async function ClientHomePage() {
             <p className="mt-3 text-xs text-slate-500">Acesso: {workspace.role}</p>
           </article>
         ))}
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold text-slate-950">Solicitar um serviço</h2>
+        <p className="mt-1 text-sm text-slate-600">Submete pedidos associados aos serviços activos no teu contrato.</p>
+        <div className="mt-3">
+          <ClientServiceRequestForm services={requestableServices} />
+        </div>
       </div>
 
       <div>
