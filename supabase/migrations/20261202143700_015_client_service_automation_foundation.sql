@@ -27,6 +27,20 @@ create table public.client_memberships (
 create index client_memberships_user_status_idx
   on public.client_memberships(user_id, status, client_id);
 
+create table public.client_operator_assignments (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references public.client_organizations(id) on delete restrict,
+  operator_user_id uuid not null references auth.users(id) on delete restrict,
+  access_level text not null check (access_level in ('read','operate','approve')),
+  status text not null default 'active' check (status in ('active','suspended')),
+  assigned_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (client_id, operator_user_id)
+);
+create index client_operator_assignments_operator_status_idx
+  on public.client_operator_assignments(operator_user_id, status, client_id);
+
 create table public.service_catalog (
   service_key text primary key check (service_key ~ '^[a-z][a-z0-9_]*$'),
   display_name text not null,
@@ -272,6 +286,36 @@ $$;
 revoke all on function private.is_active_client_member(uuid) from public, anon;
 grant execute on function private.is_active_client_member(uuid) to authenticated;
 
+create or replace function private.has_client_operator_access(
+  p_client_id uuid,
+  p_required_level text default 'read'
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.client_operator_assignments coa
+    join public.platform_admins pa
+      on pa.user_id = coa.operator_user_id
+     and pa.status = 'active'
+    where coa.client_id = p_client_id
+      and coa.operator_user_id = (select auth.uid())
+      and coa.status = 'active'
+      and case p_required_level
+        when 'read' then coa.access_level in ('read','operate','approve')
+        when 'operate' then coa.access_level in ('operate','approve')
+        when 'approve' then coa.access_level = 'approve'
+        else false
+      end
+  )
+$;
+revoke all on function private.has_client_operator_access(uuid, text) from public, anon;
+grant execute on function private.has_client_operator_access(uuid, text) to authenticated;
+
 insert into public.platform_permissions
   (permission_key, resource, action, description, is_sensitive)
 values
@@ -298,6 +342,7 @@ on conflict do nothing;
 
 alter table public.client_organizations enable row level security;
 alter table public.client_memberships enable row level security;
+alter table public.client_operator_assignments enable row level security;
 alter table public.service_catalog enable row level security;
 alter table public.service_contracts enable row level security;
 alter table public.contract_services enable row level security;
@@ -307,19 +352,24 @@ alter table public.client_deliverables enable row level security;
 
 create policy client_organizations_read_scoped on public.client_organizations
 for select to authenticated using (
-  private.is_active_client_member(id) or private.has_platform_permission('clients.read')
+  private.is_active_client_member(id)
+  or private.has_client_operator_access(id, 'read')
+  or private.has_platform_permission('clients.read')
 );
 create policy client_memberships_read_scoped on public.client_memberships
 for select to authenticated using (
   user_id = (select auth.uid())
   or private.is_active_client_member(client_id)
+  or private.has_client_operator_access(client_id, 'read')
   or private.has_platform_permission('clients.read')
 );
 create policy service_catalog_read_authenticated on public.service_catalog
 for select to authenticated using (true);
 create policy service_contracts_read_scoped on public.service_contracts
 for select to authenticated using (
-  private.is_active_client_member(client_id) or private.has_platform_permission('contracts.read')
+  private.is_active_client_member(client_id)
+  or private.has_client_operator_access(client_id, 'read')
+  or private.has_platform_permission('contracts.read')
 );
 create policy contract_services_read_scoped on public.contract_services
 for select to authenticated using (
@@ -327,22 +377,27 @@ for select to authenticated using (
     select 1 from public.service_contracts sc
     where sc.id = contract_id
       and (private.is_active_client_member(sc.client_id)
+        or private.has_client_operator_access(sc.client_id, 'read')
         or private.has_platform_permission('contracts.read'))
   )
 );
 create policy client_service_requests_read_scoped on public.client_service_requests
 for select to authenticated using (
   private.is_active_client_member(client_id)
+  or private.has_client_operator_access(client_id, 'read')
   or private.has_platform_permission('service_requests.read')
 );
 create policy client_audit_logs_read_scoped on public.client_audit_logs
 for select to authenticated using (
-  private.is_active_client_member(client_id) or private.has_platform_permission('clients.read')
+  private.is_active_client_member(client_id)
+  or private.has_client_operator_access(client_id, 'read')
+  or private.has_platform_permission('clients.read')
 );
 create policy client_deliverables_read_scoped on public.client_deliverables
 for select to authenticated using (
   status = 'available'
   and (private.is_active_client_member(client_id)
+    or private.has_client_operator_access(client_id, 'read')
     or private.has_platform_permission('clients.read'))
 );
 create policy client_service_requests_create_scoped on public.client_service_requests
@@ -368,7 +423,11 @@ grant select on public.client_organizations, public.client_memberships,
   public.service_catalog, public.service_contracts, public.contract_services,
   public.client_service_requests, public.client_audit_logs, public.client_deliverables
 to authenticated;
-grant insert on public.client_service_requests to authenticated;
+grant insert (client_id, contract_service_id, requested_by, request_type, idempotency_key, title, description)
+  on public.client_service_requests to authenticated;
+revoke all on public.client_audit_logs, public.client_deliverables,
+  public.client_operator_assignments from anon, authenticated;
+grant all on public.client_operator_assignments to service_role;
 revoke all on public.client_audit_logs, public.client_deliverables from anon;
 grant all on public.client_audit_logs, public.client_deliverables to service_role;
 
