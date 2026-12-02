@@ -259,3 +259,19 @@ Foi criada uma fila interna de pedidos de serviço. Administradores com permiss�
 A migração 018 prepara transições de estado por função SECURITY DEFINER, com actor verificado como administrador activo, atribuição operacional activa, matriz de transições permitidas e aprovação separada. A transição de um pedido em estado awaiting_approval para execução exige operador com nível approve ou gestor global. Cada mudança de estado gera uma linha de auditoria com estado anterior, estado novo, actor e correlação; as notas operacionais não são copiadas para o log.
 
 A API interna exige sessão autenticada, origem same-origin, acesso ao cliente e nível operacional. A fila apresenta controlos apenas a operadores com nível operate/approve ou gestores globais. A migração foi executada apenas dentro de uma transacção de teste seguida de ROLLBACK: o operador fez triagem e solicitou aprovação; a tentativa de avançar sem nível approve foi bloqueada; o aprovador autorizado avançou o pedido; foram gerados três registos de auditoria de mudança de estado. Nenhuma migração foi aplicada à base activa.
+
+
+### Onboarding de clientes e controlo de contratos
+
+A migração 019 prepara operações server-only e auditadas para criar organizações cliente com contrato pendente de assinatura, associar os serviços previstos, activar contrato após registo da data e referência da evidência assinada, atribuir operadores activos e gerir membros existentes. Todas as funções validam o actor como administrador activo com permissão clients.manage; não existem endpoints de escrita directa nas tabelas.
+
+A interface interna agora inclui:
+- Registo de cliente e contrato pendente de assinatura.
+- Selecção de serviços a incluir no contrato, sem os activar operacionalmente.
+- Vista de organização, contratos e serviços associados.
+- Activação de contrato apenas após registo da evidência documental verificada.
+- Ligações para o espaço operacional e Workforce.
+
+A validação transaccional de 015–019 confirmou criação da organização em onboarding, contrato pending_signature, dois serviços associados, atribuição de operador, associação de membro e activação do contrato com mudança da organização para active. Foram gerados cinco registos de auditoria. A transacção terminou em ROLLBACK. O identificador da evidência de assinatura é apenas uma referência registada; o upload, armazenamento privado e verificação criptográfica/documental ainda carecem de integração própria.
+
+A migração 019 e as migrações anteriores continuam staged no GitHub; nenhuma foi aplicada à base de dados activa.
