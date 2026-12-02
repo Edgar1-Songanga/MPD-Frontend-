@@ -47,6 +47,7 @@ export interface AutomationExecutionRequest {
 export interface AutomationExecutionRecord extends AutomationExecutionRequest {
   executionId: string
   status: AutomationExecutionStatus
+  approvalRequired: boolean
   attempt: number
   createdAt: Date
   updatedAt: Date
@@ -57,7 +58,7 @@ export interface AutomationExecutionRecord extends AutomationExecutionRequest {
 export interface AutomationApprovalRequest {
   tenantId: string
   executionId: string
-  requestedApprover: string
+  requestedApprover: string | null
   reason: string
   requestedAt: Date
 }
@@ -65,7 +66,8 @@ export interface AutomationApprovalRequest {
 export interface AutomationExecutionRepository {
   /** Must enforce uniqueness for (tenantId, automationId, idempotencyKey). */
   createIfAbsent(
-    request: AutomationExecutionRequest
+    request: AutomationExecutionRequest,
+    approvalRequired?: boolean
   ): Promise<{ record: AutomationExecutionRecord; created: boolean }>
   getById(tenantId: string, executionId: string): Promise<AutomationExecutionRecord | null>
   updateStatus(
