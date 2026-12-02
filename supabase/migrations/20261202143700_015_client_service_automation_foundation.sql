@@ -90,6 +90,7 @@ create table public.client_service_requests (
   requested_by uuid not null references auth.users(id) on delete restrict,
   request_type text not null check (request_type ~ '^[a-z][a-z0-9_.-]{1,79}$'),
   idempotency_key text not null check (length(idempotency_key) between 1 and 200),
+  correlation_id uuid not null default gen_random_uuid(),
   title text not null check (length(btrim(title)) between 3 and 180),
   description text not null default '' check (length(description) <= 10000),
   status text not null default 'submitted'
@@ -248,6 +249,34 @@ create table public.automation_outbox (
 create index automation_outbox_dispatch_idx
   on public.automation_outbox(status, available_at, created_at)
   where status in ('pending','retry','processing');
+
+create or replace function private.audit_client_service_request_created()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.client_audit_logs (
+    client_id, actor_user_id, action, resource_type, resource_id, metadata, correlation_id
+  )
+  values (
+    new.client_id,
+    new.requested_by,
+    'client_request.submitted',
+    'service_request',
+    new.id::text,
+    jsonb_build_object('request_type', new.request_type),
+    new.correlation_id
+  );
+  return new;
+end;
+$function$;
+revoke all on function private.audit_client_service_request_created() from public, anon, authenticated;
+
+create trigger client_service_request_audit_after_insert
+after insert on public.client_service_requests
+for each row execute function private.audit_client_service_request_created();
 
 -- Consistent updated_at handling.
 create trigger client_organizations_set_updated_at before update on public.client_organizations
