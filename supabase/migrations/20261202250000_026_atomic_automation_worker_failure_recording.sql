@@ -40,8 +40,11 @@ begin
     raise exception 'Automation execution not found' using errcode = 'P0002';
   end if;
 
-  -- A duplicate worker callback must never consume another retry.
-  if v_execution.status <> 'running' then
+  -- The claim function sets a lease before the engine transitions the row to
+  -- running. Accept a leased queued/retry row so failures before engine startup
+  -- are also bounded. A completed callback has already cleared locked_at.
+  if v_execution.status not in ('queued','retry_scheduled','running')
+    or v_execution.locked_at is null then
     return jsonb_build_object(
       'updated', false,
       'status', v_execution.status,
