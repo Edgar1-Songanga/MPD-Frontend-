@@ -213,7 +213,7 @@ function createClientDomainNotificationHandler(
       .maybeSingle()
 
     if (recordError || !record) throw new Error('DOMAIN_EVENT_RECORD_NOT_FOUND')
-    if (!shouldNotifyDomainEvent(module, aggregateType, eventType, record)) {
+    if (!shouldNotifyDomainEvent(module, aggregateType, eventType, record as Record<string, unknown>)) {
       return { notificationsPrepared: 0, skipped: 'EVENT_STATE_NOT_RELEVANT' }
     }
 
