@@ -39,7 +39,7 @@ export interface AutomationExecutionRequest {
   automationVersion: number
   idempotencyKey: string
   correlationId: string
-  requestedBy: string
+  requestedBy: string | null
   trigger: AutomationTrigger
   input: Record<string, unknown>
 }
@@ -113,9 +113,11 @@ export function validateAutomationExecutionRequest(
     automationId: request.automationId,
     idempotencyKey: request.idempotencyKey,
     correlationId: request.correlationId,
-    requestedBy: request.requestedBy,
   })) {
     if (!value.trim()) throw new Error(`Automation ${field} is required`)
+  }
+  if (request.requestedBy !== null && !request.requestedBy.trim()) {
+    throw new Error('Automation requestedBy must be a valid user id or null')
   }
   if (!Number.isInteger(request.automationVersion) || request.automationVersion < 1) {
     throw new Error('Automation version must be a positive integer')
