@@ -42,7 +42,7 @@ jobs:
 
       - name: Resolve and generate the initial lockfile
         if: ${{ hashFiles('pnpm-lock.yaml') == '' }}
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
 
       - name: Commit the initial lockfile
         if: ${{ hashFiles('pnpm-lock.yaml') == '' }}
@@ -84,7 +84,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build all workspace packages
         run: pnpm build
