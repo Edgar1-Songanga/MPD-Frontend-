@@ -209,3 +209,27 @@ Validação SQL transaccional:
 - Dados de teste revertidos com ROLLBACK.
 
 O módulo Workforce continua desactivado/em desenvolvimento no controlo operacional. A migração 016 e as APIs não foram activadas em produção; a área operacional mostra explicitamente o estado indisponível enquanto o controlo não for aprovado.
+
+
+### Fundamentos dos restantes serviços contratados
+
+A migração 017 prepara tabelas por cliente para:
+- Payroll: períodos e componentes em unidades monetárias menores (inteiros), sem fórmulas fiscais ou cálculo legal inventado.
+- Academy: programas, modalidades e inscrições ligadas aos colaboradores do cliente.
+- Compliance: obrigações, prazos, níveis de risco e metadados de evidência documental.
+- Offshore: atribuições e rotações ligadas a colaboradores, sem recolha de passaportes ou dados migratórios nesta fundação.
+- CV Builder: perfis com consentimento explícito, referência de consentimento e prazo de retenção obrigatório.
+- Integrações: ligações e execuções com referência a segredo externo; não são guardadas chaves, tokens ou passwords em texto simples.
+
+As 11 tabelas têm RLS, leitura por papel/atribuição, escrita apenas por operadores autorizados, auditoria automática e publicação transaccional de eventos para o motor de automação. As integrações são invisíveis aos utilizadores cliente nesta fase; a configuração fica reservada aos operadores autorizados.
+
+Teste transaccional das seis áreas:
+- Operador atribuído criou um registo em cada domínio.
+- Owner do Cliente A consultou Payroll, Academy, Compliance, Offshore e CV do próprio cliente.
+- Owner não consultou configurações de integrações.
+- Viewer consultou Academy, mas não Payroll.
+- Cliente B não consultou dados do Cliente A.
+- Operador atribuído consultou a configuração de integração do seu cliente.
+- Todos os dados de teste foram revertidos com ROLLBACK.
+
+Limites importantes: estes são modelos de dados e controlos de acesso, não módulos de negócio concluídos. Continuam por implementar APIs e interfaces próprias, motor de cálculo e validação legal de Payroll, workflows de formação e certificados, regras e evidências de Compliance, operações e documentação Offshore, geração de CV e gestão de consentimento/eliminação, conectores reais e políticas de armazenamento privado. Os serviços continuam planeados/desactivados.
