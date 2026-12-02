@@ -57,7 +57,7 @@ begin
     new.status is distinct from old.status
     or new.published_by is distinct from old.published_by
     or new.published_at is distinct from old.published_at
-  ) and current_setting('app.academy_program_transition', true) is distinct from 'on' then
+  ) and current_setting('role', true) is distinct from 'service_role' then
     raise exception 'Programme publication state can only be changed through its workflow'
       using errcode = '42501';
   end if;
@@ -166,7 +166,7 @@ begin
     or new.started_at is distinct from old.started_at
     or new.completed_at is distinct from old.completed_at
     or new.completed_by is distinct from old.completed_by
-  ) and current_setting('app.academy_enrollment_transition', true) is distinct from 'on' then
+  ) and current_setting('role', true) is distinct from 'service_role' then
     raise exception 'Enrolment progress and status can only be changed through its workflow'
       using errcode = '42501';
   end if;
@@ -242,10 +242,8 @@ begin
       and v_program.ends_at < v_program.starts_at then
       raise exception 'Programme dates are invalid' using errcode = '22023';
     end if;
-    perform pg_catalog.set_config('app.academy_program_transition','on',true);
   else
-    perform pg_catalog.set_config('app.academy_program_transition','on',true);
-  end if;
+    end if;
 
   update public.client_training_programs
   set status = p_next_status,
@@ -256,7 +254,6 @@ begin
   where id = p_program_id
   returning * into v_program;
 
-  perform pg_catalog.set_config('app.academy_program_transition','off',true);
 
   insert into public.client_audit_logs (
     client_id, actor_user_id, action, resource_type, resource_id, metadata, correlation_id
@@ -345,7 +342,6 @@ begin
     raise exception 'Training enrolment transition is not permitted' using errcode = '42501';
   end if;
 
-  perform pg_catalog.set_config('app.academy_enrollment_transition','on',true);
 
   update public.client_training_enrollments
   set status = p_next_status,
@@ -358,7 +354,6 @@ begin
   where id = p_enrollment_id
   returning * into v_enrollment;
 
-  perform pg_catalog.set_config('app.academy_enrollment_transition','off',true);
 
   insert into public.client_audit_logs (
     client_id, actor_user_id, action, resource_type, resource_id, metadata, correlation_id
