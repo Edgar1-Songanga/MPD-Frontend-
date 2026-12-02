@@ -1,6 +1,7 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 
 type RequestableService = {
   id: string
@@ -16,6 +17,7 @@ export function ClientServiceRequestForm({ services }: { services: RequestableSe
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [idempotencyKey, setIdempotencyKey] = useState('')
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
   const selected = useMemo(() => services.find((service) => service.id === serviceId), [services, serviceId])
 
@@ -33,7 +35,7 @@ export function ClientServiceRequestForm({ services }: { services: RequestableSe
           clientId: selected.clientId,
           contractServiceId: selected.id,
           requestType: `${selected.serviceKey}.request`,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: idempotencyKey || crypto.randomUUID(),
           title: title.trim(),
           description: description.trim(),
         }),
@@ -51,6 +53,7 @@ export function ClientServiceRequestForm({ services }: { services: RequestableSe
 
       setTitle('')
       setDescription('')
+      setIdempotencyKey('')
       setFeedback({ kind: 'success', message: 'Pedido submetido. Poderás acompanhar o estado nesta área.' })
       window.location.reload()
     } catch {
