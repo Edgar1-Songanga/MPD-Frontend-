@@ -5,6 +5,8 @@ import { AuthorizationError } from '@magestade/core'
 import type { PermissionService } from '@magestade/core'
 
 const createEmployeeSchema = z.object({
+  employeeNumber: z.string().trim().min(2).max(40),
+  startDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(254),
@@ -17,11 +19,11 @@ export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>
 
 export interface EmployeeRecord extends CreateEmployeeInput {
   id: string
-  companyId: string
+  clientId: string
 }
 
 export interface EmployeeWriter {
-  createEmployee(input: CreateEmployeeInput & { companyId: string }): Promise<EmployeeRecord>
+  createEmployee(input: CreateEmployeeInput & { clientId: string }): Promise<EmployeeRecord>
 }
 
 export interface DomainEventPublisher {
@@ -43,16 +45,20 @@ export class CreateEmployeeUseCase {
 
     const input = createEmployeeSchema.parse(rawInput)
     const employee = await this.employeeService.createEmployee({
-      companyId: context.tenantId,
+      clientId: context.tenantId,
       ...input,
     })
 
     const event: DomainEvent = {
       id: randomUUID(),
-      type: 'employee.created',
+      type: 'workforce.employee.created',
       aggregateId: employee.id,
       aggregateType: 'employee',
-      data: { ...employee },
+      data: {
+        employeeId: employee.id,
+        clientId: employee.clientId,
+        employeeNumber: employee.employeeNumber,
+      },
       timestamp: new Date(),
       version: 1,
       causedBy: context.userId,
