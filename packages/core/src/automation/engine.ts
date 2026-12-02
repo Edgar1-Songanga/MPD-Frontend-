@@ -58,11 +58,16 @@ export interface AutomationEngineOptions {
     definition: AutomationDefinition,
     request: AutomationExecutionRequest
   ) => boolean | Promise<boolean>
+  resolveApprover?: (
+    definition: AutomationDefinition,
+    request: AutomationExecutionRequest
+  ) => string | null | Promise<string | null>
 }
 
 export class AutomationEngine {
   private readonly now: () => Date
   private readonly requiresApproval: NonNullable<AutomationEngineOptions['requiresApproval']>
+  private readonly resolveApprover: NonNullable<AutomationEngineOptions['resolveApprover']>
 
   constructor(
     private readonly repository: AutomationEngineRepository,
@@ -70,9 +75,12 @@ export class AutomationEngine {
     options: AutomationEngineOptions = {}
   ) {
     this.now = options.now ?? (() => new Date())
+    // Conditional approvals fail closed unless a domain-specific evaluator is supplied.
     this.requiresApproval = options.requiresApproval ?? ((definition) =>
-      definition.approvalPolicy === 'REQUIRED'
+      definition.approvalPolicy !== 'NONE'
     )
+    // Never assume that the requester is an authorised approver.
+    this.resolveApprover = options.resolveApprover ?? (() => null)
   }
 
   async submit(
@@ -90,35 +98,44 @@ export class AutomationEngine {
       throw new Error('Automation definition does not match the execution request')
     }
 
-    const created = await this.repository.createIfAbsent(request)
+    const approvalRequired = await this.requiresApproval(definition, request)
+    const created = await this.repository.createIfAbsent(request, approvalRequired)
     if (!created.created) return created
 
-    if (await this.requiresApproval(definition, request)) {
-      await this.repository.createApproval({
-        tenantId: request.tenantId,
-        executionId: created.record.executionId,
-        requestedApprover: request.requestedBy,
-        reason: `Approval required for ${definition.module} automation`,
-        requestedAt: this.now(),
-      })
-      await this.repository.updateStatus(
-        request.tenantId,
-        created.record.executionId,
-        'WAITING_APPROVAL',
-        this.now()
-      )
+    if (!approvalRequired) {
       return {
         ...created,
-        record: { ...created.record, status: 'WAITING_APPROVAL' },
+        record: { ...created.record, approvalRequired: false },
       }
     }
 
-    return created
+    await this.repository.createApproval({
+      tenantId: request.tenantId,
+      executionId: created.record.executionId,
+      requestedApprover: await this.resolveApprover(definition, request),
+      reason: `Approval required for ${definition.module} automation`,
+      requestedAt: this.now(),
+    })
+    await this.repository.updateStatus(
+      request.tenantId,
+      created.record.executionId,
+      'WAITING_APPROVAL',
+      this.now()
+    )
+
+    return {
+      ...created,
+      record: {
+        ...created.record,
+        approvalRequired: true,
+        status: 'WAITING_APPROVAL',
+      },
+    }
   }
 
   /**
-   * The worker must call this only after the approval gate has been satisfied.
-   * Persistence, leases and queue claiming are supplied by the repository adapter.
+   * A worker calls this only after atomically claiming the execution.
+   * Approval is checked again immediately before the handler is invoked.
    */
   async execute(
     record: AutomationExecutionRecord,
@@ -130,17 +147,29 @@ export class AutomationEngine {
     if (record.automationId !== definition.id || record.automationVersion !== definition.version) {
       throw new Error('Automation definition version mismatch')
     }
+    if (
+      record.approvalRequired &&
+      !(await this.repository.isApprovalApproved(record.tenantId, record.executionId))
+    ) {
+      throw new Error('Automation approval has not been granted')
+    }
 
     const handler = this.handlers.get(definition.id)
     if (!handler) {
+      const failedAt = this.now()
       await this.repository.updateStatus(
         record.tenantId,
         record.executionId,
         'FAILED',
-        this.now(),
-        { failureCode: 'HANDLER_NOT_REGISTERED', completedAt: this.now() }
+        failedAt,
+        { failureCode: 'HANDLER_NOT_REGISTERED', completedAt: failedAt }
       )
-      return { ...record, status: 'FAILED', failureCode: 'HANDLER_NOT_REGISTERED' }
+      return {
+        ...record,
+        status: 'FAILED',
+        failureCode: 'HANDLER_NOT_REGISTERED',
+        updatedAt: failedAt,
+      }
     }
 
     const attempt = record.attempt + 1
@@ -152,7 +181,6 @@ export class AutomationEngine {
       startedAt,
       { attempt, startedAt }
     )
-
     await this.repository.recordAttempt({
       executionId: record.executionId,
       attemptNumber: attempt,
