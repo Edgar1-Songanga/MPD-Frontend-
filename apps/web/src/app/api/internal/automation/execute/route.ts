@@ -369,13 +369,15 @@ export async function POST(request: Request) {
       const allowedModules = ['workforce','payroll','academy','compliance','offshore','cv_builder','integrations']
       const definitionData = isRecord(definitionRow.definition) ? definitionRow.definition : null
       const requestDefinitionValid = isRequestAutomation &&
-        definition?.id === `client-request.notify.${definition.module}` &&
+        definition !== null &&
+        definition.id === `client-request.notify.${definition.module}` &&
         definitionData?.eventType === `${definition.module}.request.submitted`
       const aggregateType = typeof definitionData?.aggregateType === 'string' ? definitionData.aggregateType : ''
       const aggregateSpec = domainAggregates[aggregateType]
       const eventType = typeof definitionData?.eventType === 'string' ? definitionData.eventType : ''
       const domainDefinitionValid = isDomainAutomation &&
-        definition?.id === `client-domain.notify.${definition.module}.${eventType.slice(definition.module.length + 1)}` &&
+        definition !== null &&
+        definition.id === `client-domain.notify.${definition.module}.${eventType.slice(definition.module.length + 1)}` &&
         allowedModules.includes(definition.module) &&
         aggregateSpec?.module === definition.module &&
         eventType.startsWith(`${definition.module}.`) &&
