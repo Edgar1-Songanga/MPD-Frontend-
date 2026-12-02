@@ -43,11 +43,11 @@ describe('IntegrationConnectorRegistry', () => {
   it('rejects invalid or duplicate capabilities', () => {
     const registry = new IntegrationConnectorRegistry()
     const value = connector()
-    registry.register({
+    expect(() => registry.register({
       ...value,
       metadata: { ...value.metadata, capabilities: ['records.sync', 'records.sync'] },
-    })
-    expect(registry.list()).toHaveLength(1)
+    })).toThrow(/capabilities/)
+    expect(registry.list()).toHaveLength(0)
   })
 
   it('returns a defensive copy of metadata capabilities', () => {
