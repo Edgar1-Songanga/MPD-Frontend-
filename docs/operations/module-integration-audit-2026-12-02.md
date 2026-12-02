@@ -275,3 +275,6 @@ A interface interna agora inclui:
 A validação transaccional de 015–019 confirmou criação da organização em onboarding, contrato pending_signature, dois serviços associados, atribuição de operador, associação de membro e activação do contrato com mudança da organização para active. Foram gerados cinco registos de auditoria. A transacção terminou em ROLLBACK. O identificador da evidência de assinatura é apenas uma referência registada; o upload, armazenamento privado e verificação criptográfica/documental ainda carecem de integração própria.
 
 A migração 019 e as migrações anteriores continuam staged no GitHub; nenhuma foi aplicada à base de dados activa.
+
+
+A migração 019 foi novamente validada após acrescentar verificações que impedem activar contratos expirados ou sem pelo menos um serviço activo. A execução conjunta das migrações 015–019 em transacção de ensaio terminou sem erros e foi revertida. A base activa continua sem estas migrações.
