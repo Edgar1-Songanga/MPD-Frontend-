@@ -12,7 +12,8 @@ import { assertSameOrigin } from '@/lib/platform/csrf'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/\nconst uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
 function errorResponse(error: unknown) {
