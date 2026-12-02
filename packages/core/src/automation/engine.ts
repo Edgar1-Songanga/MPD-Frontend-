@@ -2,7 +2,6 @@ import {
   getAutomationRetryDelayMs,
   validateAutomationDefinition,
   validateAutomationExecutionRequest,
-  type AutomationApprovalRequest,
   type AutomationDefinition,
   type AutomationExecutionRecord,
   type AutomationExecutionRepository,
@@ -20,7 +19,6 @@ export interface AutomationAttemptRecord {
 }
 
 export interface AutomationEngineRepository extends AutomationExecutionRepository {
-  createApproval(request: AutomationApprovalRequest): Promise<void>
   recordAttempt(attempt: AutomationAttemptRecord): Promise<void>
   isApprovalApproved(tenantId: string, executionId: string): Promise<boolean>
   updateStatus(
@@ -99,36 +97,27 @@ export class AutomationEngine {
     }
 
     const approvalRequired = await this.requiresApproval(definition, request)
-    const created = await this.repository.createIfAbsent(request, approvalRequired)
-    if (!created.created) return created
+    const approval = approvalRequired
+      ? {
+          tenantId: request.tenantId,
+          requestedApprover: await this.resolveApprover(definition, request),
+          reason: `Approval required for ${definition.module} automation`,
+          requestedAt: this.now(),
+        }
+      : undefined
 
-    if (!approvalRequired) {
-      return {
-        ...created,
-        record: { ...created.record, approvalRequired: false },
-      }
-    }
-
-    await this.repository.createApproval({
-      tenantId: request.tenantId,
-      executionId: created.record.executionId,
-      requestedApprover: await this.resolveApprover(definition, request),
-      reason: `Approval required for ${definition.module} automation`,
-      requestedAt: this.now(),
+    const created = await this.repository.createIfAbsent(request, {
+      approvalRequired,
+      approval,
     })
-    await this.repository.updateStatus(
-      request.tenantId,
-      created.record.executionId,
-      'WAITING_APPROVAL',
-      this.now()
-    )
+    if (!created.created) return created
 
     return {
       ...created,
       record: {
         ...created.record,
-        approvalRequired: true,
-        status: 'WAITING_APPROVAL',
+        approvalRequired,
+        status: approvalRequired ? 'WAITING_APPROVAL' : created.record.status,
       },
     }
   }
