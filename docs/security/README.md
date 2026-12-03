@@ -16,6 +16,15 @@
 - A auditoria é append-only para os papéis da aplicação.
 - A base de dados impede a remoção ou suspensão do último Super Admin activo.
 
+## Isolamento empresarial
+
+- Cada registo operacional pertence a um `client_id` e as relações entre tabelas devem preservar o mesmo tenant através de chaves estrangeiras compostas.
+- RLS é aplicada por domínio e por papel; a autorização da API não substitui as políticas da base de dados.
+- Membros `viewer` têm leitura de workforce, mas não podem criar ou alterar registos.
+- O histórico de auditoria do cliente fica reservado a owner/admin/approver, operadores atribuídos e administradores da plataforma com `clients.read`.
+- Payloads de automação, execuções, tentativas e outbox permanecem inacessíveis às sessões de cliente.
+- A migração `027_restrict_client_audit_log_visibility` corrige a visibilidade excessiva do histórico de auditoria antes da activação dos módulos empresariais.
+
 ## Backend
 
 - Rotas administrativas verificam sessão, papel e permissão.
