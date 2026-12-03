@@ -4,203 +4,64 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
-model Company {
-  id        String     @id @default(cuid())
-  name      String
-  legalName String
-  country   String     @default("AO")
-  taxId     String     @unique
-  email     String
-  phone     String
-  status    String     @default("ACTIVE")
-
-  employees Employee[]
-  courses   Course[]
-  invoices  Invoice[]
-  incidents Incident[]
-
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-
-  @@map("companies")
-}
-
-model User {
-  id          String   @id @default(cuid())
-  email       String   @unique
-  name        String
-  // Credentials are managed by Supabase Auth; this legacy column is excluded from Prisma Client.
-  password    String   @ignore
-  roles       String[]
-  permissions String[]
-  status      String   @default("ACTIVE")
-
-  auditLogs AuditLog[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("users")
-}
-
-// WORKFORCE
-model Employee {
-  id          String   @id @default(cuid())
-  companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  firstName   String
-  lastName    String
-  email       String
-  phone       String
-  ssn         String   @unique
-  dateOfBirth DateTime
-  department  String
-  jobTitle    String
-  startDate   DateTime
-  endDate     DateTime?
-  status      String   @default("ACTIVE")
-
-  attendance Attendance[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("employees")
-}
-
-model Attendance {
-  id         String   @id @default(cuid())
-  employeeId String
-  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-
-  date    DateTime
-  timeIn  DateTime?
-  timeOut DateTime?
-  duration Int
-  status   String
-
-  @@unique([employeeId, date])
-  @@map("attendance")
-}
-
-// ACADEMY
-model Course {
-  id          String   @id @default(cuid())
-  companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  title       String
-  description String
-  duration    Int
-  status      String   @default("ACTIVE")
-
-  enrollments Enrollment[]
-
-  createdAt DateTime @default(now())
-  @@map("courses")
-}
-
-model Enrollment {
-  id         String    @id @default(cuid())
-  courseId   String
-  course     Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  employeeId String
-  status     String    @default("ENROLLED")
-  progress   Int       @default(0)
-  completedAt DateTime?
-
-  @@unique([courseId, employeeId])
-  @@map("enrollments")
-}
-
-// BILLING
-model Invoice {
-  id            String   @id @default(cuid())
-  companyId     String
-  company       Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  invoiceNumber String   @unique
-  amount        Decimal  @db.Decimal(15, 2)
-  currency      String   @default("AOA")
-  issueDate     DateTime
-  dueDate       DateTime
-  paidDate      DateTime?
-  status        String   @default("PENDING")
-
-  createdAt DateTime @default(now())
-  @@map("invoices")
-}
-
-// INCIDENTS
-model Incident {
-  id          String   @id @default(cuid())
-  companyId   String
-  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  title       String
-  description String
-  severity    String
-  status      String   @default("OPEN")
-
-  createdAt  DateTime @default(now())
-  resolvedAt DateTime?
-
-  @@map("incidents")
-}
-
-// AUDIT
-model AuditLog {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  action     String
-  resource   String
-  resourceId String
-  result     String
-
-  createdAt DateTime @default(now())
-
-  @@index([userId, createdAt])
-  @@map("audit_logs")
-}
-
- 
-// PLATFORM CONTROL PLANE
-// These models map to the live Supabase public schema. Schema changes must be
-// made through reviewed Supabase migrations, not Prisma db push.
+// Magestade Pura Digital — parent-company control plane.
+// This schema intentionally contains only the seven tables currently present
+// in the live Supabase public schema. Future business domains must be added
+// only after their reviewed Supabase migrations exist.
+//
+// Supabase migrations remain the source of truth. Do not use Prisma db push
+// or Prisma Migrate to change the managed production schema.
 
 model PlatformCompany {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  legalName      String   @map("legal_name")
-  displayName    String   @map("display_name")
-  legalForm      String?  @map("legal_form")
-  jurisdiction   String   @default("AO")
-  baseCurrency   String   @default("AOA") @db.Char(3) @map("base_currency")
-  timezone       String   @default("Africa/Luanda")
-  websiteUrl     String?  @map("website_url")
-  companyStatus  String   @default("active") @map("company_status")
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  // The live table is a singleton row with a database CHECK constraint
+  // requiring this exact identifier.
+  id            String   @id @default("00000000-0000-4000-8000-000000000001") @db.Uuid
+  legalName     String   @map("legal_name")
+  displayName   String   @map("display_name")
+  legalForm     String?  @map("legal_form")
+  jurisdiction  String   @default("AO")
+  baseCurrency  String   @default("AOA") @db.Char(3) @map("base_currency")
+  timezone      String   @default("Africa/Luanda")
+  websiteUrl    String?  @map("website_url")
+  companyStatus String   @default("active") @map("company_status")
+  createdAt     DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
 
   @@map("platform_company")
 }
 
 model PlatformAdmin {
-  userId     String   @id @db.Uuid @map("user_id")
-  role       String
-  status     String   @default("active")
-  createdBy  String?  @db.Uuid @map("created_by")
-  createdAt  DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  userId    String   @id @db.Uuid @map("user_id")
+  role      String
+  status    String   @default("active")
+  createdBy String?  @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
 
   @@index([role, status])
   @@index([createdBy])
   @@map("platform_admins")
+}
+
+model PlatformProduct {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productKey         String    @unique @map("product_key")
+  name               String
+  slug               String    @unique
+  category           String?
+  description        String?
+  lifecycleStatus    String    @default("development") @map("lifecycle_status")
+  websiteUrl         String?   @map("website_url")
+  repositoryUrl      String?   @map("repository_url")
+  supabaseProjectRef String?   @map("supabase_project_ref")
+  launchedAt         DateTime? @db.Timestamptz(6) @map("launched_at")
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt          DateTime  @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  @@index([lifecycleStatus])
+  @@map("platform_products")
 }
 
 model PlatformAuditLog {
@@ -221,12 +82,12 @@ model PlatformAuditLog {
 }
 
 model PlatformPermission {
-  permissionKey  String   @id @map("permission_key")
-  resource       String
-  action         String
-  description    String
-  isSensitive    Boolean  @default(false) @map("is_sensitive")
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  permissionKey   String                  @id @map("permission_key")
+  resource        String
+  action          String
+  description     String
+  isSensitive     Boolean                 @default(false) @map("is_sensitive")
+  createdAt       DateTime                @default(now()) @db.Timestamptz(6) @map("created_at")
   roleAssignments PlatformRolePermission[]
 
   @@unique([resource, action])
@@ -234,9 +95,9 @@ model PlatformPermission {
 }
 
 model PlatformRolePermission {
-  role          String
-  permissionKey String   @map("permission_key")
-  createdAt     DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  role          String             @db.Text
+  permissionKey String             @map("permission_key")
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6) @map("created_at")
   permission    PlatformPermission @relation(fields: [permissionKey], references: [permissionKey], onDelete: Restrict)
 
   @@id([role, permissionKey])
@@ -259,23 +120,4 @@ model PlatformOperationControl {
   @@index([operationalState])
   @@index([updatedBy])
   @@map("platform_operation_controls")
-}
-
-model PlatformProduct {
-  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  productKey        String    @unique @map("product_key")
-  name              String
-  slug              String    @unique
-  category          String?
-  description       String?
-  lifecycleStatus   String    @default("development") @map("lifecycle_status")
-  websiteUrl        String?   @map("website_url")
-  repositoryUrl     String?   @map("repository_url")
-  supabaseProjectRef String?  @map("supabase_project_ref")
-  launchedAt        DateTime? @db.Timestamptz(6) @map("launched_at")
-  createdAt         DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt         DateTime  @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
-
-  @@index([lifecycleStatus])
-  @@map("platform_products")
 }
