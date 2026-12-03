@@ -22,7 +22,9 @@ export async function GET(request: Request) {
     }
 
     const membership = context.workspaces.find((workspace) => workspace.id === clientId)
-    if (!membership || !['owner', 'admin', 'approver'].includes(membership.role)) {
+    // Workforce records are read-only for all active client members, including viewers.
+    // The database RLS policy independently enforces the tenant and module boundary.
+    if (!membership) {
       return NextResponse.json({ error: 'Client workforce access denied' }, { status: 403 })
     }
 
